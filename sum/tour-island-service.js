@@ -19,7 +19,11 @@ async function loadTourIslands(fetchImpl) {
   const request = (url) => fetchJson(url, fetchImpl);
   const areaItems = [];
   for (let pageNo = 1; ; pageNo += 1) {
-    const areaPayload = await request(buildApiUrl("tourApi", "areaBased", { numOfRows: 300, pageNo }, env));
+    // Yeosu records now use legal district codes. Legacy area filters omit most islands.
+    const areaPayload = await request(buildApiUrl("tourApi", "areaBased", {
+      numOfRows: 300, pageNo, areaCode: null, sigunguCode: null,
+      lDongRegnCd: "12", lDongSignguCd: "130"
+    }, env));
     const body = areaPayload.response.body;
     areaItems.push(...asArray(body?.items?.item));
     if (areaItems.length >= Number(body?.totalCount || 0) || !asArray(body?.items?.item).length) break;
@@ -227,6 +231,7 @@ function includesText(value, target) {
 }
 
 export function extractIslandName(value) {
+  if (/^예술의\s*섬\s*장도$/.test(String(value).trim())) return "장도";
   const title = String(value || "").replace(/^여수\s+/, "").replace(/\s+/g, "");
   const match = title.match(/^([가-힣]{1,7}?도)(?:$|\(|리|등대|해수욕장|어촌|항|대교|근린공원|유람선|보금자리|꽃섬길|회관)/);
   if (!match) return "";

@@ -1,12 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getTourIslands } from "../tour-island-service.js";
+import { getTourIslands, extractIslandName } from "../tour-island-service.js";
 
 // These mocked requests must not depend on a developer's real API credentials.
 process.env.TOUR_API_KEY = "unit-test-key";
 
 const areaItems = ["금오도", "안도"].map((title, i) => ({ contentid: String(i + 1), contenttypeid: "12", title, addr1: "전라남도 여수시 남면", mapx: "127.75", mapy: "34.51" }));
 const reply = (items) => ({ ok: true, json: async () => ({ response: { header: { resultCode: "0000" }, body: { totalCount: items.length, items: { item: items } } } }) });
+
+test("Yeosu uses legal district codes across all pages", async () => {
+  assert.equal(extractIslandName("예술의 섬 장도"), "장도");
+  const pages = [];
+  const result = await getTourIslands({ fetchImpl: async (url) => {
+    if (!url.pathname.includes("areaBasedList2")) return reply([]);
+    const params = url.searchParams;
+    assert.equal(params.get("lDongRegnCd"), "12");
+    assert.equal(params.get("lDongSignguCd"), "130");
+    assert.ok(!params.has("areaCode") && !params.has("sigunguCode"));
+    const page = Number(params.get("pageNo"));
+    pages.push(page);
+    return { ok: true, json: async () => ({ response: { header: { resultCode: "0000" },
+      body: { totalCount: 2, items: { item: [areaItems[page - 1]] } } } }) };
+  } });
+  assert.deepEqual(pages, [1, 2]);
+  assert.deepEqual(result.islands.map(item => item.name), ["금오도", "안도"]);
+});
 
 test("detail rate limit preserves live islands and stops further detail calls", async () => {
   let details = 0;
