@@ -4,17 +4,19 @@ import { apiConfig, buildApiUrl } from "./api-config.js";
 const DISCOVERABLE_CONTENT_TYPES = new Set(["12", "14", "25", "28"]);
 const COMMERCIALLY_USABLE_IMAGE_TYPES = new Set(["Type1", "Type3"]);
 const pendingRequests = new WeakMap();
-export async function getTourIslands({ fetchImpl = fetch } = {}) {
+const basicRequests = new WeakMap();
+export async function getTourIslands({ fetchImpl = fetch, basic = false } = {}) {
   // Competition FAQ: serve TourAPI live, never substitute a stored catalogue.
   // Share only an in-flight request; completed tourism data is not cached.
-  if (pendingRequests.has(fetchImpl)) return pendingRequests.get(fetchImpl);
-  const pending = loadTourIslands(fetchImpl);
-  pendingRequests.set(fetchImpl, pending);
+  const requests = basic ? basicRequests : pendingRequests;
+  if (requests.has(fetchImpl)) return requests.get(fetchImpl);
+  const pending = loadTourIslands(fetchImpl, basic);
+  requests.set(fetchImpl, pending);
   try { return await pending; }
-  finally { pendingRequests.delete(fetchImpl); }
+  finally { requests.delete(fetchImpl); }
 }
 
-async function loadTourIslands(fetchImpl) {
+async function loadTourIslands(fetchImpl, basic) {
   const env = await loadApiEnv();
   const request = (url) => fetchJson(url, fetchImpl);
   const areaItems = [];
@@ -58,7 +60,7 @@ async function loadTourIslands(fetchImpl) {
   for (const { id, seed, primary, related } of matches) {
     let detail = {};
     let detailAvailable = false;
-    if (!rateLimited && Date.now() < detailDeadline) {
+    if (!basic && !rateLimited && Date.now() < detailDeadline) {
       try {
         detail = await fetchTourDetail(primary.contentid, env, request);
         detailAvailable = Object.keys(detail).length > 0;
@@ -73,6 +75,7 @@ async function loadTourIslands(fetchImpl) {
   return {
     ok: true,
     delivery: "live-api",
+    basic,
     partial: detailsUnavailable > 0,
     detailsUnavailable,
     warning: detailsUnavailable ? (rateLimited ? "tour_detail_rate_limited" : "tour_detail_unavailable") : null,

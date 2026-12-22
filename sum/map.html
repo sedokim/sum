@@ -116,7 +116,7 @@
         ? [backend, publicConfig.endpoints.islands] : [publicConfig.endpoints.islands];
       for (const endpoint of [...new Set(endpoints)]) {
         try {
-          const response = await fetch(endpoint, { cache:"no-store", signal: AbortSignal.timeout(55_000) });
+          const response = await fetch(endpoint + "?view=basic", { cache:"no-store", signal: AbortSignal.timeout(55_000) });
           if (response.ok) { payload = await response.json(); break; }
         } catch {}
       }

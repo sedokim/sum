@@ -60,7 +60,7 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
 
     if (requestUrl.pathname === "/api/islands") {
       try {
-        return sendJson(res, await islandLoader(), 200, method);
+        return sendJson(res, await islandLoader({ basic: requestUrl.searchParams.get("view") === "basic" }), 200, method);
       } catch (error) {
         console.error("TourAPI island catalogue failed:", error?.message || error);
         if (error?.status === 429) {

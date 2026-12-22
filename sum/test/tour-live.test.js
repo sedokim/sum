@@ -26,6 +26,15 @@ test("Yeosu uses legal district codes across all pages", async () => {
   assert.deepEqual(result.islands.map(item => item.name), ["금오도", "안도"]);
 });
 
+test("basic list skips detail calls and retains island coordinates", async () => {
+  let calls = 0;
+  const result = await getTourIslands({ basic: true, fetchImpl: async () => { calls++; return reply(areaItems); } });
+  assert.equal(calls, 1);
+  assert.equal(result.basic, true);
+  assert.equal(result.islands.length, 2);
+  assert.equal(result.islands[0].location.lat, 34.51);
+});
+
 test("detail rate limit preserves live islands and stops further detail calls", async () => {
   let details = 0;
   const result = await getTourIslands({ fetchImpl: async (url) => {

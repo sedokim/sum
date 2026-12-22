@@ -156,7 +156,7 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
   };
   const weatherTargets = new Map(Object.entries(apiConfig.islands).map(([id, island]) => [id, island.location]));
   try {
-    const islandResult = await islandLoader();
+    const islandResult = await islandLoader({ basic: true });
     for (const island of islandResult.islands || []) {
       if (Number.isFinite(island.location?.lat) && Number.isFinite(island.location?.lon)) weatherTargets.set(island.id, island.location);
     }

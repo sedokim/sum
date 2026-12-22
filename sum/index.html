@@ -6,7 +6,8 @@
   <meta name="description" content="여수 섬 여행을 위한 큐레이션 가이드. 출발 전 공식 여객선 운항 정보와 기상을 확인하세요.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e9a23b'/%3E%3Cpath d='M12 24c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4M12 36c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4' fill='none' stroke='%230a1b26' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>여수 섬 큐레이션 | 섬으로</title>
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://dapi.kakao.com">
+  <script async src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
   <style>
     [hidden] { display: none !important; }
     :root {
@@ -672,23 +673,26 @@
       if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 2.25 } });
     }
 
-    async function loadIslandCatalogue() {
+    let catalogueVersion = 0;
+    async function loadIslandCatalogue(enrich = false, version = ++catalogueVersion) {
       const connection = document.getElementById("tourConnection");
       const retry = document.getElementById("retryTour");
-      connection.textContent = "섬 관광정보를 불러오는 중입니다.";
+      if (!enrich) connection.textContent = "섬 관광정보를 불러오는 중입니다.";
       retry.hidden = true;
       try {
-        const payload = await fetchIslandCatalogue();
+        const payload = await fetchIslandCatalogue(!enrich);
+        if (version !== catalogueVersion) return;
         if (!Array.isArray(payload?.islands) || !payload.islands.length) throw new Error("official_data_invalid");
         ISLANDS = payload.islands;
         connection.textContent = `실시간 조회 ${new Date(payload.generatedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · ${ISLANDS.length}개 섬`;
-        if (payload.partial) connection.textContent += ` · 상세정보 ${payload.detailsUnavailable}개 미조회: 실시간 기본정보를 표시합니다.`;
+        if (payload.basic) connection.textContent += " · 상세정보 불러오는 중";
+        else if (payload.partial) connection.textContent += ` · 상세정보 ${payload.detailsUnavailable}개 미조회: 실시간 기본정보를 표시합니다.`;
         document.getElementById("detail").hidden = false;
         const picker = document.getElementById("screenIsland");
         picker.innerHTML = ISLANDS.map((island) => `<option value="${escapeHtml(island.id)}">${escapeHtml(island.name)}</option>`).join("");
         picker.disabled = false;
         state.selectedId = ISLANDS.some((island) => island.id === state.selectedId) ? state.selectedId : ISLANDS[0].id;
-        state.stamps = new Set([...state.stamps].filter((id) => ISLANDS.some((island) => island.id === id)));
+        picker.value = state.selectedId;
         state.tourData = {
           generatedAt: payload.generatedAt,
           source: payload.source,
@@ -698,7 +702,14 @@
         renderDetail();
         renderSeason();
         renderStamps();
+        if (payload.basic && !enrich) void loadIslandCatalogue(true, version);
       } catch (error) {
+        if (version !== catalogueVersion) return;
+        if (ISLANDS.length) {
+          connection.textContent = "추가 조회가 지연되어 기존 조회 결과를 표시합니다.";
+          retry.hidden = false;
+          return;
+        }
         console.error("Island catalogue rendering failed", error);
         state.tourData = { error: true, islands: {} };
         ISLANDS = [];
@@ -716,11 +727,11 @@
       renderOfficialData();
     }
 
-    async function fetchIslandCatalogue() {
+    async function fetchIslandCatalogue(basic) {
       let rateLimited = false;
       for (const endpoint of endpointCandidates(publicConfig.endpoints.islands)) {
         try {
-          const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.timeout(55_000) });
+          const response = await fetch(endpoint + (basic ? "?view=basic" : ""), { cache: "no-store", signal: AbortSignal.timeout(55_000) });
           if (response.ok) return await response.json();
           if (response.status === 429) { rateLimited = true; break; }
         } catch {}
@@ -758,9 +769,8 @@
       } catch {
         state.ferryData = { error: true, islands: {} };
       }
-      renderFerryData();
       renderCards();
-      applyAutomaticFerryTimes();
+      if (selectedIsland()) renderDetail();
     }
 
     async function loadWeatherData() {
@@ -1142,7 +1152,7 @@
 
     async function refreshSnapshotData() {
       if (state.snapshotRefreshPromise) return state.snapshotRefreshPromise;
-      state.snapshotRefreshPromise = Promise.all([loadIslandCatalogue(), loadFerryData(), loadWeatherData()])
+      state.snapshotRefreshPromise = Promise.all([loadIslandCatalogue().then(loadActualWeatherMap), loadFerryData(), loadWeatherData()])
         .finally(() => { state.snapshotRefreshPromise = null; });
       return state.snapshotRefreshPromise;
     }
@@ -1263,7 +1273,15 @@
         const target = publicConfig.endpoints.mapPage + (state.selectedId ? "?island=" + encodeURIComponent(state.selectedId) : "");
         if (frame.getAttribute("src") !== target) frame.src = target;
       }
-      if (view === "weather" && state.weatherMap) requestAnimationFrame(() => { state.weatherMap.relayout(); renderActualWeatherMarkers(); });
+      if (view === "weather" && state.weatherMap) requestAnimationFrame(() => {
+        state.weatherMap.relayout();
+        if (ISLANDS.length) {
+          const bounds = new kakao.maps.LatLngBounds();
+          for (const { location } of ISLANDS) bounds.extend(new kakao.maps.LatLng(location.lat, location.lon));
+          state.weatherMap.setBounds(bounds, 70, 70, 70, 70);
+        }
+        renderActualWeatherMarkers();
+      });
       window.scrollTo({ top: 0, behavior: "instant" });
       if (focus) document.getElementById("screenTitle").focus({ preventScroll: true });
     }
@@ -1335,7 +1353,7 @@
 
     function renderStamps() {
       els.stampGrid.innerHTML = ISLANDS.map((island) => `<div class="stamp ${state.stamps.has(island.id) ? "done" : ""}" title="${escapeHtml(island.name)} 방문 ${state.stamps.has(island.id) ? "완료" : "미기록"}">${escapeHtml(island.name)}</div>`).join("");
-      const count = state.stamps.size;
+      const count = ISLANDS.filter(item => state.stamps.has(item.id)).length;
       const total = ISLANDS.length;
       const badge = count >= total && total ? ["🏆", "여수 섬 마스터"] : count >= 5 ? ["🧭", "다도해 여행자"] : count >= 3 ? ["⛵", "섬 탐험가"] : ["🌊", "첫 배지를 향해"];
       const next = count < 3 ? `섬 탐험가까지 ${3 - count}곳` : count < 5 ? `다도해 여행자까지 ${5 - count}곳` : count < total ? `전체 완주까지 ${total - count}곳` : "모든 섬 방문 기록 완료";
@@ -1409,7 +1427,7 @@
     renderTravelCalendar();
     renderTimePickerState();
     calculateStay();
-    refreshSnapshotData().then(loadActualWeatherMap);
+    refreshSnapshotData();
     setInterval(checkKoreaDateRollover, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkKoreaDateRollover(); });
     window.addEventListener("focus", checkKoreaDateRollover);
