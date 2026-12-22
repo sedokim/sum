@@ -14,12 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ferry-cache
       - name: Merge schedule rows only
         run: |
-          curl --fail --silent --show-error --max-time 200 https://sum-s6b3.onrender.com/data/ferry-api.json -o "$RUNNER_TEMP/ferry.json"
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --max-time 95 https://sum-s6b3.onrender.com/data/ferry-api.json -o "$RUNNER_TEMP/ferry.json" &&
+              jq -e '.scheduleCache | type == "array"' "$RUNNER_TEMP/ferry.json" >/dev/null; then break; fi
+            sleep 10
+          done
           node <<'JS'
           const fs = require('node:fs');
           const fresh = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/ferry.json'));
