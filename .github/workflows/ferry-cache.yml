@@ -1,0 +1,38 @@
+name: Save public ferry timetable
+on:
+  schedule:
+    - cron: '27 15,23,7 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ferry-cache.yml']
+permissions:
+  contents: write
+concurrency: ferry-cache
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ferry-cache
+      - name: Merge schedule rows only
+        run: |
+          curl --fail --silent --show-error --max-time 200 https://sum-s6b3.onrender.com/data/ferry-api.json -o "$RUNNER_TEMP/ferry.json"
+          node <<'JS'
+          const fs = require('node:fs');
+          const fresh = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/ferry.json'));
+          const old = JSON.parse(fs.readFileSync('schedule.json'));
+          const today = new Date(Date.now()+32400000).toISOString().slice(0,10).replaceAll('-','');
+          if (fresh.forecastDate !== today || !Array.isArray(fresh.scheduleCache)) throw Error('No current snapshot');
+          const cache = new Map();
+          for (const entry of [...old.scheduleCache,...fresh.scheduleCache]) {
+            if (fresh.availableDates.includes(entry.date) && entry.rows.length) cache.set(entry.date+entry.ship,entry);
+          }
+          fs.writeFileSync('schedule.json',JSON.stringify({scheduleCache:[...cache.values()]})+'\n');
+          JS
+          git add -- schedule.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Refresh public timetables'
+          git push origin HEAD:ferry-cache
