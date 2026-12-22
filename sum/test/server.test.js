@@ -107,6 +107,8 @@ test("application shell includes the proposal features and security headers", { 
     assert.match(html, /data-mobile-collapse/);
     assert.match(html, /syncResponsiveDetails/);
     assert.match(html, /시간대별 상세예보 펼치기/);
+    assert.ok(html.includes('class="ferry-trip" href="${escapeHtml(publicConfig.publicSites.ferryReservation)}" target="_blank" rel="noopener noreferrer"'));
+    assert.match(html, /KSA 바로 예매/);
     assert.match(html, /예매·전화 방법 보기/);
     assert.match(html, /publicConfig\.publicSites\.ferryReservation/);
     assert.match(html, /id="reservationDialog"/);

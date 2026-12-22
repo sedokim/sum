@@ -251,6 +251,10 @@
     .ferry-trip small { display: block; overflow: hidden; color: rgba(255,255,255,.58); font-size: .66rem; text-overflow: ellipsis; white-space: nowrap; }
     .ferry-state { padding: 4px 7px; border-radius: 999px; background: rgba(123,211,216,.16); color: #a9e8eb; font-size: .64rem; font-weight: 950; }
     .ferry-state.alert { background: rgba(220,105,88,.2); color: #ffb7ad; }
+    a.ferry-trip { color: inherit; text-decoration: none; }
+    a.ferry-trip:hover, a.ferry-trip:focus-visible { background: rgba(123,211,216,.18); }
+    .ferry-help { border: 0; background: transparent; color: #ffd792; min-height: 44px; padding: 6px 10px; font-size: .78rem; text-decoration: underline; }
+    .ferry-trip small { white-space: normal; overflow-wrap: anywhere; }
     .ferry-reserve { display: block; margin-top: 3px; color: #ffd792; font-size: .6rem; font-weight: 900; }
     .ferry-details { margin-top: 9px; border-top: 1px solid rgba(255,255,255,.12); }
     .ferry-details summary { padding: 10px 2px 3px; color: rgba(255,255,255,.75); cursor: pointer; font-size: .72rem; font-weight: 900; }
@@ -1044,8 +1048,17 @@
         return ferryTripHtml(trip.time, trip.ship, `${trip.origin} → ${trip.destination}`, trip.state || "일정", notice, { trip, island });
       }).join("");
       const statusHtml = statuses.slice(0, 5).map((trip) => ferryTripHtml(trip.time, trip.ship, trip.port ? `${trip.port} 선착장` : `${island.name} 관련 항로`, trip.state || "이력", "")).join("");
-      const reservationNote = forecasts.length || schedules.length ? "배편을 누르면 해당 노선의 KSA 검색어와 공식 선사 전화번호가 표시됩니다. KSA는 외부 링크로 노선을 자동 선택하는 기능을 제공하지 않습니다." : "운항이력은 실제 입·출항 상태 기록이며, 예약 가능한 배편 시간표와는 다릅니다.";
+      const reservationNote = forecasts.length || schedules.length ? "배편을 누르면 한국해운조합 예매 페이지가 새 탭에서 열립니다. 도착지와 날짜를 선택하고 잔여석을 확인해 주세요." : "운항이력은 실제 입·출항 상태 기록이며, 예약 가능한 배편 시간표와는 다릅니다.";
       els.ferryDataList.innerHTML = `${noticeHtml}<div class="ferry-list">${forecastHtml}</div>${scheduleHtml ? `<details class="ferry-details"><summary>출발·도착 시간표 ${schedules.length}건 보기</summary><div class="ferry-list">${scheduleHtml}</div></details>` : ""}${statusHtml ? `<details class="ferry-details"${!forecasts.length && !schedules.length ? " open" : ""}><summary>${formatApiDate(state.ferryData.statusDate)} 실제 운항이력 보기</summary><div class="ferry-list">${statusHtml}</div></details>` : ""}<p class="ferry-note">${escapeHtml(reservationNote)}</p>`;
+      if (!els.ferryDataList.querySelector("a.ferry-trip")) {
+        const link = document.createElement("a");
+        link.className = "action primary";
+        link.href = publicConfig.publicSites.ferryReservation;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "KSA에서 다른 배편 예매 ↗";
+        els.ferryDataList.append(link);
+      }
       els.ferryDataList.querySelectorAll("[data-ferry-reservation]").forEach((button) => button.addEventListener("click", () => openFerryReservation(button)));
     }
 
@@ -1080,12 +1093,17 @@
     function ferryTripHtml(time, ship, route, stateText, reason, reservation = null) {
       const alert = /비운|결항|통제|취소/.test(stateText);
       const note = reason ? `${route} · ${reason}` : route;
-      const body = `<span class="ferry-time">${escapeHtml(time || "--:--")}</span><span><strong>${escapeHtml(ship || "선박 정보 없음")}</strong><small>${escapeHtml(note || "항로 정보 없음")}</small>${reservation ? '<span class="ferry-reserve">예매·전화 방법 보기</span>' : ""}</span><span class="ferry-state${alert ? " alert" : ""}">${escapeHtml(stateText || "확인")}</span>`;
+      const departure = Date.parse(`${state.travelDate}T${time}:00+09:00`);
+      const canBook = reservation && departure > Date.now() && !alert && !/완료|운항중|출항중|입항중|휴항|중단|매진|운휴/.test(stateText);
+      const body = `<span class="ferry-time">${escapeHtml(time || "--:--")}</span><span><strong>${escapeHtml(ship || "선박 정보 없음")}</strong><small>${escapeHtml(note || "항로 정보 없음")}</small>${canBook ? '<span class="ferry-reserve">KSA 바로 예매 ↗</span>' : ""}</span><span class="ferry-state${alert ? " alert" : ""}">${escapeHtml(stateText || "확인")}</span>`;
       if (!reservation) return `<div class="ferry-trip">${body}</div>`;
       const label = `${ship || "선박"} ${time || ""} ${route || ""} 예약 조회`;
       const contact = ferryContact(ship);
       const keyword = String(reservation.island?.name || reservation.trip?.targetStop || "여수").replace("·백도", "");
-      return `<button class="ferry-trip" type="button" data-ferry-reservation data-ship="${escapeHtml(ship || "선박 정보 없음")}" data-route="${escapeHtml(route || "항로 정보 없음")}" data-keyword="${escapeHtml(keyword)}" data-date="${escapeHtml(state.travelDate)}" data-company="${escapeHtml(contact.company)}" data-phone="${escapeHtml(contact.phone)}" aria-label="${escapeHtml(label)}">${body}</button>`;
+      const row = canBook
+        ? `<a class="ferry-trip" href="${escapeHtml(publicConfig.publicSites.ferryReservation)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)} · 한국해운조합 새 탭">${body}</a>`
+        : `<div class="ferry-trip">${body}</div>`;
+      return `<div>${row}<button class="ferry-help" type="button" data-ferry-reservation data-ship="${escapeHtml(ship || "선박 정보 없음")}" data-route="${escapeHtml(route || "항로 정보 없음")}" data-keyword="${escapeHtml(keyword)}" data-date="${escapeHtml(state.travelDate)}" data-company="${escapeHtml(contact.company)}" data-phone="${escapeHtml(contact.phone)}" aria-label="${escapeHtml(label)} 안내">예매·전화 방법 보기</button></div>`;
     }
 
     function ferryContact(ship) {
