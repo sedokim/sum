@@ -631,8 +631,9 @@
           </button>
         </article>
       `).join("");
-      els.empty.style.display = islands.length ? "none" : "block";
-      els.resultCount.textContent = `${islands.length}개의 섬`;
+      const pending = !islands.length && (!state.tourData || state.tourData.loadingDetails);
+      els.empty.style.display = islands.length || pending ? "none" : "block";
+      els.resultCount.textContent = pending ? "섬 정보 확인 중" : `${islands.length}개의 섬`;
       els.grid.querySelectorAll(".photo img").forEach((image) => image.addEventListener("error", () => {
         image.style.opacity = "0";
         image.alt = "외부 사진을 불러오지 못했습니다";
@@ -694,6 +695,7 @@
         state.selectedId = ISLANDS.some((island) => island.id === state.selectedId) ? state.selectedId : ISLANDS[0].id;
         picker.value = state.selectedId;
         state.tourData = {
+          loadingDetails: Boolean(payload.basic),
           generatedAt: payload.generatedAt,
           source: payload.source,
           islands: Object.fromEntries(ISLANDS.map((island) => [island.id, { keyword: island.name, items: island.relatedItems || [] }]))
@@ -706,6 +708,8 @@
       } catch (error) {
         if (version !== catalogueVersion) return;
         if (ISLANDS.length) {
+          state.tourData.loadingDetails = false;
+          renderCards();
           connection.textContent = "추가 조회가 지연되어 기존 조회 결과를 표시합니다.";
           retry.hidden = false;
           return;
@@ -1230,6 +1234,10 @@
       const record = state.ferryData.islands?.[island.id];
       const availability = ferryAvailability(record, selectedDateKey());
       const signature = `${island.id}:${selectedDateKey()}`;
+      if (state.manualTrip === signature) {
+        els.timeDataHint.textContent = "직접 입력한 시각으로 계산합니다.";
+        return;
+      }
       if (record?.ferryRequired === false) {
         els.timeDataHint.textContent = "이 섬은 육로·도보 접근이 가능해 배편 자동 계산을 사용하지 않습니다.";
         return;
@@ -1396,11 +1404,17 @@
       const button = event.target.closest("[data-travel-date]");
       if (button) selectTravelDate(button.dataset.travelDate);
     });
+    function preserveManualTrip() {
+      state.manualTrip = `${state.selectedId}:${selectedDateKey()}`;
+      els.timeDataHint.textContent = "직접 입력한 시각으로 계산합니다.";
+    }
+    for (const input of [els.arrivalTime, els.lastFerryTime]) input.addEventListener("input", preserveManualTrip);
     document.querySelectorAll(".time-quick").forEach((group) => group.addEventListener("click", (event) => {
       const button = event.target.closest("[data-time]");
       const input = document.getElementById(group.dataset.timeTarget || "");
       if (!button || !input) return;
       input.value = button.dataset.time;
+      preserveManualTrip();
       state.timeSource = "manual";
       renderTimePickerState();
       calculateStay();

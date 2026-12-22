@@ -104,7 +104,7 @@ function normalizeIsland(id, seed, item, related) {
   const overview = stripHtml(item.overview || "");
   const address = `${item.addr1 || ""} ${item.addr2 || ""}`.trim();
   const tags = extractTags(`${name} ${overview}`);
-  const themes = extractThemes(`${name} ${overview}`);
+  const themes = extractThemes([name, overview, ...related.map(record => record.title)].join(" "));
   const searchUrl = `${apiConfig.publicSites.visitKoreaSearch}?keyword=${encodeURIComponent(name)}`;
   const highlights = sentenceSummary(overview);
   const profileText = `${name} ${overview} ${related.map((record) => record.title || "").join(" ")}`;
