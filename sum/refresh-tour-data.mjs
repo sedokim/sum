@@ -10,7 +10,7 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 // A provider failure must never prevent another provider's successful update.
 export async function refreshSnapshots({ kind = "all", env, root = projectRoot, now = new Date(), request = fetchJson, islandLoader = getTourIslands, pause = wait, logger = console } = {}) {
   if (!["all", "weather", "ferry"].includes(kind)) throw new Error("Unknown snapshot kind");
-  const context = { env: env || await loadApiEnv(), now, request, islandLoader, pause, logger };
+  const context = { root, env: env || await loadApiEnv(), now, request, islandLoader, pause, logger };
   const kinds = kind === "all" ? ["weather", "ferry"] : [kind];
   const results = await Promise.allSettled(kinds.map(async (dataset) => {
     const payload = dataset === "weather" ? await refreshWeatherData(context) : await refreshFerryData(context);
@@ -29,7 +29,7 @@ export async function refreshSnapshots({ kind = "all", env, root = projectRoot, 
   return Object.fromEntries(kinds.map((dataset, index) => [dataset, results[index]]));
 }
 
-async function refreshFerryData({ env, now, request, pause, logger }) {
+async function refreshFerryData({ root, env, now, request, pause, logger }) {
   const today = toKoreaDate(now);
   const yesterday = toKoreaDate(new Date(now.getTime() - 86_400_000));
   const travelDates = koreaDateRange(3, now);
@@ -81,8 +81,28 @@ async function refreshFerryData({ env, now, request, pause, logger }) {
   const shipNames = [...new Set([...relevantForecasts.map((item) => item.ygnm), ...relatedStatuses.map((item) => item.psnshp_nm)].filter(Boolean))];
 
   const allSchedules = [];
-  scheduleRequests: for (const date of travelDates) {
+  const previous = await fs.readFile(path.join(root, "data/ferry-api.json"), "utf8").then(JSON.parse).catch(() => null);
+  const saved = [...(previous?.scheduleCache || [])];
+  if (env.RENDER === "true" && request === fetchJson) {
+    try {
+      const response = await fetch("https://raw.githubusercontent.com/sedokim/sum/ferry-cache/schedule.json", { signal: AbortSignal.timeout(3000) });
+      if (response.ok) saved.push(...(await response.json()).scheduleCache);
+    } catch { logger.warn("Remote timetable cache unavailable"); }
+  }
+  const scheduleCache = [];
+  let stopRequests = false;
+  for (const date of travelDates) {
     for (const shipName of shipNames) {
+      const hit = saved.find(entry => entry.date === date && entry.ship === shipName &&
+        entry.rows?.length && entry.rows.every(row => row.psnshp_nm === shipName && row._date === date) &&
+        Date.parse(entry.fetchedAt) <= now.getTime() && now.getTime() - Date.parse(entry.fetchedAt) < 72 * 3600000);
+      if (hit) {
+        scheduleCache.push(hit);
+        providerStatus.schedule.available = true;
+        allSchedules.push(...hit.rows.map(row => ({ ...row, _saved: hit.fetchedAt })));
+        continue;
+      }
+      if (stopRequests) continue;
       logger.log(`Ferry schedule: ${date} · ${shipName}`);
       try {
         const payload = await request(buildApiUrl("ferrySchedule", "schedules", {
@@ -92,11 +112,20 @@ async function refreshFerryData({ env, now, request, pause, logger }) {
         const code = payload?.response?.header?.resultCode;
         if (!["200", "153"].includes(code)) throw ferryResponseError(payload);
         providerStatus.schedule.available = true;
-        if (code === "200") allSchedules.push(...asArray(payload.response.body?.items?.item).map((item) => ({ ...item, _date: date })));
+        if (code === "200") {
+          const rows = asArray(payload.response.body?.items?.item).filter(item =>
+            item.psnshp_nm === shipName && (!item.rlvt_ymd || String(item.rlvt_ymd).replaceAll("-", "") === date)
+          ).map(item => ({ _date: date, psnshp_nm: shipName, sail_tm: item.sail_tm,
+            oport_nm: item.oport_nm, dest_nm: item.dest_nm, nvg_seawy_nm: item.nvg_seawy_nm, lcns_seawy_nm: item.lcns_seawy_nm }));
+          if (rows.length) scheduleCache.push({ date, ship: shipName, fetchedAt: now.toISOString(), rows });
+          const originals = asArray(payload.response.body?.items?.item);
+          allSchedules.push(...originals.filter(item => item.psnshp_nm === shipName &&
+            (!item.rlvt_ymd || String(item.rlvt_ymd).replaceAll("-", "") === date)).map(item => ({ ...item, _date: date })));
+        }
       } catch (error) {
         markFailed("schedule", error);
         // One failed provider should not consume its remaining quota per vessel.
-        break scheduleRequests;
+        stopRequests = true;
       }
       await pause(120);
     }
@@ -119,6 +148,7 @@ async function refreshFerryData({ env, now, request, pause, logger }) {
     forecastDate: today,
     availableDates: travelDates,
     statusDate,
+    scheduleCache,
     partial,
     providerStatus,
     retryAfter: retryAfter ? new Date(retryAfter).toISOString() : null,
@@ -345,7 +375,7 @@ function normalizeSchedule(item, stops) {
   const directStop = endpoints.find((port) => stops.some((stop) => portMatchesStop(port, stop))) || "";
   const route = item.nvg_seawy_nm || item.lcns_seawy_nm || "";
   const routeStop = stops.find((stop) => routeMentionsStop(route, stop)) || "";
-  return { date: item._date || item.rlvt_ymd || "", time: formatTime(item.sail_tm), ship: item.psnshp_nm || "", origin: item.oport_nm || "", destination: item.dest_nm || "", targetStop: directStop || routeStop, relation: directStop ? "endpoint" : "via", state: item.nvg_stts_nm || item.nvg_se_nm || "", reason: item.cntrl_rsn_nm || item.nnavi_rsn_nm || item.cnls_etc_rsn || "" };
+return { fetchedAt: item._saved, date: item._date || item.rlvt_ymd || "", time: formatTime(item.sail_tm), ship: item.psnshp_nm || "", origin: item.oport_nm || "", destination: item.dest_nm || "", targetStop: directStop || routeStop, relation: directStop ? "endpoint" : "via", state: item.nvg_stts_nm || item.nvg_se_nm || "", reason: item.cntrl_rsn_nm || item.nnavi_rsn_nm || item.cnls_etc_rsn || "" };
 }
 
 function normalizeStatus(item) {

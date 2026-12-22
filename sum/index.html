@@ -1039,7 +1039,8 @@
         return ferryTripHtml(trip.time, trip.ship, route, trip.state || "예보", notice, { trip, island });
       }).join("");
       const scheduleHtml = schedules.slice(0, 8).map((trip) => {
-        const notice = trip.relation === "via" ? `${trip.targetStop || island.name} 경유 · 중간 기항시간 선사 확인` : trip.reason;
+        const notice = [trip.relation === "via" ? `${trip.targetStop || island.name} 경유 · 중간 기항시간 선사 확인` : trip.reason,
+          trip.fetchedAt ? formatWeatherUpdated(trip.fetchedAt) + " 조회 · 변경 여부 선사 확인" : ""].filter(Boolean).join(" · ");
         return ferryTripHtml(trip.time, trip.ship, `${trip.origin} → ${trip.destination}`, trip.state || "일정", notice, { trip, island });
       }).join("");
       const statusHtml = statuses.slice(0, 5).map((trip) => ferryTripHtml(trip.time, trip.ship, trip.port ? `${trip.port} 선착장` : `${island.name} 관련 항로`, trip.state || "이력", "")).join("");

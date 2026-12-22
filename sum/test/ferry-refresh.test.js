@@ -32,6 +32,25 @@ async function runRefresh(root, request) {
   return (await refreshSnapshots({ kind: "ferry", root, env, now, request, pause: async () => {}, logger: quiet })).ferry;
 }
 
+test("rolling schedule reuses two days and loads only the next date", async () => {
+  await withDirectory(async root => {
+    const dates = [];
+    const request = async url => {
+      if (url.pathname.includes("forecastnew")) return forecastReply(url.searchParams.get("ilja"));
+      if (url.pathname.includes("route-info")) return noSchedule;
+      dates.push(url.searchParams.get("rlvtYmd"));
+      return { response: { header: { resultCode: "200" }, body: { items: { item: [{ psnshp_nm: url.searchParams.get("psnshpNm"), sail_tm: "0900", oport_nm: "여수", dest_nm: "함구미", nvg_stts_nm: "출항전" }] } } } };
+    };
+    await runRefresh(root, request);
+    assert.equal(dates.length, 6);
+    dates.length = 0;
+    const result = await refreshSnapshots({ kind: "ferry", root, env, now: new Date(now.getTime()+86400000), request, pause: async()=>{}, logger: quiet });
+    assert.deepEqual(dates, ["20261012","20261012"]);
+    assert.equal(result.ferry.value.islands.geumodo.schedule.length, 6);
+    assert.equal(result.ferry.value.islands.geumodo.schedule[0].fetchedAt, now.toISOString());
+  });
+});
+
 test("schedule daily limit still publishes current forecasts and independent sailing history", async () => {
   await withDirectory(async (root) => {
     let scheduleCalls = 0;
