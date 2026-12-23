@@ -498,7 +498,7 @@
       .coast { min-height:0; height:clamp(155px,45vw,270px); }
       .ticket { padding:17px; }
       .ticket h2 { margin:8px 0 13px; }
-      .ticket button,.ticket a { font-size:14px; grid-template-columns:55px 1fr 14px; padding:10px 0; }
+      .ticket button,.ticket a { font-size:14px; grid-template-columns:64px 1fr 14px; padding:10px 0; }
       .routebar { gap:6px; flex-wrap:wrap; padding-bottom:10px; }
       #pickDates button,.routebar button { padding:0 9px; font-size:13px; }
       .screen-island { font-size:0; gap:0; }
@@ -545,7 +545,7 @@
           <h2 id="guideName">여수의 섬</h2>
           <a href="#islandWeatherMap" id="jumpWeather"><b>날씨</b><span id="guideWeather">예보 확인 중</span></a>
           <button type="button" id="jumpFerry"><b>교통</b><span id="guideFerry">운항정보 확인 중</span></button>
-          <button type="button" id="jumpTour"><b>볼거리</b><span id="guideTour">관광정보 확인 중</span></button>
+          <button type="button" id="jumpTour"><b>인근 명소</b><span id="guideTour">관광정보 확인 중</span></button>
           <button type="button" data-view-link="map"><b>주변</b><span>숙박 · 편의점 · 화장실 찾기</span></button>
           <button type="button" id="planLink" data-view-link="planner">당일 여행 시간 계산</button>
         </div>
@@ -949,7 +949,8 @@
       const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
       byId("guideFerry").textContent = !state.ferryData ? "운항정보 확인 중" : access.level === "road" ? "배 없이 방문 가능 · 육로 또는 도보" :
         upcoming ? [access.level === "partial" ? "일부 운항" : "출항 예보",upcoming.departure,upcoming.time].join(" · ") : access.label + " · 배편 확인";
-      const places = island.relatedItems.filter(x => ["12","28","14"].includes(x.contentTypeId) && x.title !== island.name);
+      const places = island.relatedItems.filter(x => ["12","28","14"].includes(x.contentTypeId) && x.title !== island.name &&
+        !/펜션|팬션|민박|리조트|모텔|호텔|게스트하우스|숙박|식당|음식점|카페|횟집/.test(x.title));
       byId("guideTour").textContent = places.slice(0,2).map(x=>x.title).join(" · ") || island.name + " 관광정보";
       const alt = byId("alternative");
       const other = islandPicks(ISLANDS.filter(i=>i.id!==island.id && state.ferryData?.islands?.[i.id]?.ferryRequired === false),state.weatherData,state.ferryData,date,today,koreaHour())[0];
