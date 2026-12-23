@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="여수 섬 여행을 위한 큐레이션 가이드. 출발 전 공식 여객선 운항 정보와 기상을 확인하세요.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e9a23b'/%3E%3Cpath d='M12 24c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4M12 36c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4' fill='none' stroke='%230a1b26' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="icon" href="./seomuro.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2236%22%20height%3D%2236%22%20viewBox%3D%220%200%2036%2036%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2236%22%20height%3D%2236%22%20rx%3D%2212%22%20fill%3D%22%23e9a23b%22%2F%3E%3Cg%20transform%3D%22translate(6%206)%22%20stroke%3D%22%230a1b26%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M2%206q2.5%202%205%200t5%200%205%200%205%200%20M2%2012q2.5%202%205%200t5%200%205%200%205%200%20M2%2018q2.5%202%205%200t5%200%205%200%205%200%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <title>여수 섬 큐레이션 | 섬으로</title>
   <link rel="preconnect" href="https://dapi.kakao.com">
   <script async src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
@@ -451,7 +451,6 @@
     .nav { min-height:66px; }
     .nav .brand,.nav .nav-note { color:var(--sea-dark); }
     .nav .brand { font-size:24px; letter-spacing:-2px; }
-    .brand-mark { background:transparent; color:var(--sea); }
     .nav .menu-toggle { background:none; color:var(--ink); border:1px solid #bcc7cf; border-radius:4px; }
     .nav .menu-toggle[aria-expanded=true] { color:white; background:var(--sea); }
     .section-kicker,.weather-map-head p { display:none }
@@ -517,8 +516,7 @@
     .nav .menu-toggle { min-height:44px; border:none; padding:0 6px; font-size:0; }
     .nav .menu-toggle span { font-size:22px; }
     .nav .brand { gap:5px; font-size:23px; }
-    .nav .brand-mark { width:33px; height:33px; background:var(--sea); border-radius:50%; color:white; }
-    .quick-nav { margin-left:auto; display:flex; gap:26px; }
+    .quick-nav { display:none; }
     .quick-nav button { display:flex; align-items:center; justify-content:center; gap:6px; border:0; border-bottom:3px solid transparent; background:none; color:var(--muted); padding:3px 4px 0; min-height:66px; font-size:15px; font-weight:700; }
     .quick-nav svg { width:18px; height:18px; }
     .quick-nav [aria-current],.quick-nav button:hover { border-color:var(--sea); color:var(--sea); }
@@ -560,7 +558,7 @@
     @media(max-width:850px) {
       body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
       .nav { min-height:54px; padding:4px 0; gap:10px; }
-      .quick-nav { position:fixed; bottom:0; left:0; right:0; background:white; padding:0 4px env(safe-area-inset-bottom); gap:0; border-top:1px solid var(--line); box-shadow:0 -3px 16px #1328320a; }
+      .quick-nav { display:flex; position:fixed; bottom:0; left:0; right:0; background:white; padding:0 4px env(safe-area-inset-bottom); gap:0; border-top:1px solid var(--line); box-shadow:0 -3px 16px #1328320a; }
       .quick-nav button { min-height:62px; flex:1; font-size:12px; flex-direction:column; gap:3px; padding:0; border:0; border-top:3px solid transparent; }
       .quick-nav svg { width:20px; height:20px; }
       .quick-nav button[aria-current] { border-top-color:var(--sea); }
@@ -589,7 +587,6 @@
       #alternative { font-size:13px; }
     }
     @media(max-width:360px) { #pickDates button { padding:0 8px; } .pick,.pick:hover,.pick:focus-visible { grid-template-columns:62px 1fr auto; gap:5px; } }
-    .brand img { width:43px; height:36px; border-radius:13px; }
     .nav .brand { gap:9px; color:var(--ink); }
     .nav .menu-toggle { min-width:44px; }
     .screen-heading { display:grid; grid-template-columns:1fr auto; gap:14px; }
@@ -630,7 +627,6 @@
       #pickDates button { min-height:44px; }
       .pick-head h2 { font-size:18px; }
       body[data-view=weather] #picks { margin-top:12px; }
-      .brand img { width:39px; height:33px; }
     }
   </style>
 </head>
@@ -638,7 +634,7 @@
   <header class="site-header">
     <div class="shell nav">
       <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="featureMenu"><span aria-hidden="true">☰</span> MENU</button>
-      <a class="brand" href="#islandWeather" data-view-link="weather" aria-label="섬으로 처음으로"><img src="./seomuro.png" alt="" width="43" height="36">섬으로</a>
+      <a class="brand" href="#islandWeather" data-view-link="weather" aria-label="섬으로 처음으로"><span class="brand-mark" aria-hidden="true"><i data-lucide="waves"></i></span>섬으로</a>
       <nav class="feature-menu" id="featureMenu" aria-label="기능 메뉴" hidden>
         <span class="menu-caption">무엇을 해볼까요?</span>
         <button type="button" data-view-link="weather">01 <span>여행 안내<small>섬 날씨 · 교통 · 볼거리</small></span></button>
