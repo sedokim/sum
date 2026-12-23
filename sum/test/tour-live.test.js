@@ -59,6 +59,19 @@ test("area rate limit is not retried or replaced with stored data", async () => 
   assert.equal(calls, 1);
 });
 
+test("guide and details share the active area request and keep island ordering", async () => {
+  let areas = 0, details = 0;
+  const fetchImpl = async url => {
+    if (url.pathname.includes("areaBasedList2")) { areas++; return reply(areaItems); }
+    details++;
+    return reply([areaItems[0]]);
+  };
+  const [basic, full] = await Promise.all([getTourIslands({fetchImpl, basic:true}), getTourIslands({fetchImpl})]);
+  assert.equal(areas, 1);
+  assert.equal(details, 2);
+  assert.deepEqual(full.islands.map(i => i.id), basic.islands.map(i => i.id));
+});
+
 test("overlapping requests share only the active fetch", async () => {
   let calls = 0;
   const fetchImpl = async () => { calls++; return reply([areaItems[0]]); };

@@ -16,7 +16,16 @@ export async function getTourIslands({ fetchImpl = fetch, basic = false } = {}) 
   finally { requests.delete(fetchImpl); }
 }
 
+const activeAreas = new WeakMap();
 async function loadTourIslands(fetchImpl, basic) {
+  if (!activeAreas.has(fetchImpl)) {
+    activeAreas.set(fetchImpl, loadAreaMatches(fetchImpl).finally(() => activeAreas.delete(fetchImpl)));
+  }
+  const { matches, env, request } = await activeAreas.get(fetchImpl);
+  return enrichMatches(matches, env, request, basic);
+}
+
+async function loadAreaMatches(fetchImpl) {
   const env = await loadApiEnv();
   const request = (url) => fetchJson(url, fetchImpl);
   const areaItems = [];
@@ -60,13 +69,17 @@ async function loadTourIslands(fetchImpl, basic) {
     return { id: `tour-${primary.contentid}`, seed, primary, related };
   });
   const matches = [...seededMatches, ...discoveredMatches];
+  return { matches, env, request };
+}
+
+async function enrichMatches(matches, env, request, basic) {
   const islands = [];
   let detailsUnavailable = 0;
   let rateLimited = false;
   const detailDeadline = Date.now() + 20_000;
   // Detail enrichment must not discard a successfully fetched live area list.
-  // Sequential requests avoid the previous burst of one request per island.
-  for (const { id, seed, primary, related } of matches) {
+  // Probe once for quota errors, then bound concurrency while retaining catalogue order.
+  async function enrich({ id, seed, primary, related }, index) {
     let detail = {};
     let detailAvailable = false;
     if (!basic && !rateLimited && Date.now() < detailDeadline) {
@@ -74,12 +87,20 @@ async function loadTourIslands(fetchImpl, basic) {
         detail = await fetchTourDetail(primary.contentid, env, request);
         detailAvailable = Object.keys(detail).length > 0;
       } catch (error) {
-        rateLimited = error.status === 429;
+        if (error.status === 429) rateLimited = true;
       }
     }
     if (!detailAvailable) detailsUnavailable += 1;
-    islands.push({ ...normalizeIsland(id, seed, { ...primary, ...detail }, related), detailAvailable });
+    islands[index] = { ...normalizeIsland(id, seed, { ...primary, ...detail }, related), detailAvailable };
   }
+  if (matches.length) await enrich(matches[0], 0);
+  let next = 1;
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    while (next < matches.length) {
+      const index = next++;
+      await enrich(matches[index], index);
+    }
+  }));
   if (!islands.length) throw new Error("TourAPI returned no matching islands");
   return {
     ok: true,

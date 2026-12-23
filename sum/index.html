@@ -10,7 +10,7 @@
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
     const initialRequests = new Map();
     if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
-      for (const url of ["./api/islands?view=basic", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
+      for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
         const timeout = url.includes("islands") ? 55_000 : 190_000;
         initialRequests.set(url, fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) }).catch(() => null));
       }
@@ -965,7 +965,7 @@
       let rateLimited = false;
       for (const endpoint of endpointCandidates(publicConfig.endpoints.islands)) {
         try {
-          const url = endpoint + (basic ? "?view=basic" : "");
+          const url = endpoint + (basic ? "?view=guide" : "");
           const response = await (takeInitialRequest(url) || fetch(url, { cache: "no-store", signal: AbortSignal.timeout(55_000) }));
           if (response.ok) return await response.json();
           if (response.status === 429) { rateLimited = true; break; }
@@ -1006,6 +1006,7 @@
       }
       renderCards();
       if (selectedIsland()) renderDetail();
+      else renderTravelGuide();
     }
 
     async function loadWeatherData() {
@@ -1043,7 +1044,7 @@
     // A weather station label is enough to show the forecast while TourAPI is still loading.
     function initialStation() {
       if (state.selectedId && state.selectedId !== "geumodo") return null;
-      if (state.weatherData?.forecastDate !== koreaDateKey() || !state.weatherData.islands?.geumodo) return null;
+      if (![state.weatherData, state.ferryData].some(data => data?.forecastDate === koreaDateKey() && data.islands?.geumodo)) return null;
       return { id: "geumodo", name: "금오도" };
     }
 
@@ -1062,6 +1063,7 @@
       if (station) {
         byId("guideName").textContent = station.name;
         renderForecastLine(station, date);
+        if (!island) renderFerryLine(station, date);
       }
       if (!island) return;
       byId("islandPosition").textContent = "여수 · " + (ISLANDS.indexOf(island)+1) + " / " + ISLANDS.length;
@@ -1076,11 +1078,7 @@
         if (island.image) photo.src = island.image;
         byId("photoSource").textContent = island.image ? "© 한국관광공사 · " + island.license : "사진 미제공";
       }
-      const record = state.ferryData?.islands?.[island.id];
-      const access = ferryAvailability(record,date);
-      const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
-      byId("guideFerry").textContent = !state.ferryData ? "운항정보 확인 중" : access.level === "road" ? "배 없이 방문 가능 · 육로 또는 도보" :
-        upcoming ? [access.level === "partial" ? "일부 운항" : "출항 예보",upcoming.departure,upcoming.time].join(" · ") : access.label + " · 배편 확인";
+      const { access, upcoming } = renderFerryLine(island, date);
       const places = island.relatedItems.filter(x => ["12","28","14"].includes(x.contentTypeId) && x.title !== island.name &&
         !/펜션|팬션|민박|리조트|모텔|호텔|게스트하우스|숙박|식당|음식점|카페|횟집/.test(x.title));
       byId("guideTour").textContent = places.slice(0,2).map(x=>x.title).join(" · ") || island.name + " 관광정보";
@@ -1091,6 +1089,14 @@
         alt.textContent = "남은 정상 출항 예보를 확인할 수 없어요. 배 없이 가는 "+other.island.name+" 살펴보기 →";
         alt.onclick = () => { state.selectedId = other.island.id; renderDetail(); };
       }
+    }
+    function renderFerryLine(island, date) {
+      const record = state.ferryData?.islands?.[island.id];
+      const access = ferryAvailability(record,date);
+      const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
+      byId("guideFerry").textContent = !state.ferryData ? "운항정보 확인 중" : access.level === "road" ? "배 없이 방문 가능 · 육로 또는 도보" :
+        upcoming ? [access.level === "partial" ? "일부 운항" : "출항 예보",upcoming.departure,upcoming.time].join(" · ") : access.label + " · 배편 확인";
+      return { access, upcoming };
     }
     byId("shareGuide").onclick = async () => {
       const url = new URL(location.pathname,location.origin);

@@ -44,6 +44,18 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
     logger.warn(`Ferry ${kind} unavailable: ${providerStatus[kind].reason}`);
   };
 
+  // Start timetable lookup while status and forecast requests are in flight.
+  const savedRequest = (async () => {
+    const previous = await fs.readFile(path.join(root, "data/ferry-api.json"), "utf8").then(JSON.parse).catch(() => null);
+    const entries = Array.isArray(previous?.scheduleCache) ? [...previous.scheduleCache] : [];
+    if (env.RENDER === "true" && request === fetchJson) {
+      try {
+        const response = await fetch("https://raw.githubusercontent.com/sedokim/sum/ferry-cache/schedule.json", { signal: AbortSignal.timeout(3000) });
+        if (response.ok) entries.push(...(await response.json()).scheduleCache);
+      } catch { logger.warn("Remote timetable cache unavailable"); }
+    }
+    return entries;
+  })();
   // Status retrieval is independent of forecast and schedule availability.
   const statusRequest = (async () => {
     let date = today;
@@ -81,14 +93,7 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
   const shipNames = [...new Set([...relevantForecasts.map((item) => item.ygnm), ...relatedStatuses.map((item) => item.psnshp_nm)].filter(Boolean))];
 
   const allSchedules = [];
-  const previous = await fs.readFile(path.join(root, "data/ferry-api.json"), "utf8").then(JSON.parse).catch(() => null);
-  const saved = [...(previous?.scheduleCache || [])];
-  if (env.RENDER === "true" && request === fetchJson) {
-    try {
-      const response = await fetch("https://raw.githubusercontent.com/sedokim/sum/ferry-cache/schedule.json", { signal: AbortSignal.timeout(3000) });
-      if (response.ok) saved.push(...(await response.json()).scheduleCache);
-    } catch { logger.warn("Remote timetable cache unavailable"); }
-  }
+  const saved = await savedRequest;
   const scheduleCache = [];
   let stopRequests = false;
   for (const date of travelDates) {

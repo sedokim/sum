@@ -19,7 +19,7 @@ const execFileAsync = promisify(execFile);
  * Kakao Maps JavaScript key configuration is intentionally public because
  * browser map keys must be domain-restricted in Kakao Developers.
  */
-export function createServer({ readSnapshot = createSnapshotReader(), refreshSnapshots = true, islandLoader = getTourIslands, runSnapshotRefresh = executeSnapshotRefresh, warmWeather = false } = {}) {
+export function createServer({ readSnapshot = createSnapshotReader(), refreshSnapshots = true, islandLoader = getTourIslands, runSnapshotRefresh = executeSnapshotRefresh, warmWeather = false, warmFerry = false } = {}) {
   let firstWeather;
   const ensureDailySnapshot = createDailySnapshotRefresher({ readSnapshot, runRefresh: async kind => {
     if (kind !== "weather") return runSnapshotRefresh(kind);
@@ -44,6 +44,9 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
   }
   if (warmWeather && refreshSnapshots) {
     void refreshWeather().complete.catch(() => console.warn("Weather warmup failed"));
+  }
+  if (warmFerry && refreshSnapshots) {
+    void ensureDailySnapshot("ferry").catch(() => console.warn("Ferry warmup failed"));
   }
   const handleRequest = async (req, res) => {
     setSecurityHeaders(res, req.headers.origin, /^\/map\.html(?:\?|$)/.test(req.url || ""));
@@ -84,7 +87,13 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
 
     if (requestUrl.pathname === "/api/islands") {
       try {
-        return sendJson(res, await islandLoader({ basic: requestUrl.searchParams.get("view") === "basic" }), 200, method);
+        const view = requestUrl.searchParams.get("view");
+        const catalogue = islandLoader({ basic: view === "basic" || view === "guide" });
+        // Start detail enrichment on the same live area query, without delaying the list.
+        if (view === "guide" && islandLoader === getTourIslands) {
+          void islandLoader({ basic: false }).catch(() => console.warn("Tour detail preload failed"));
+        }
+        return sendJson(res, await catalogue, 200, method);
       } catch (error) {
         console.error("TourAPI island catalogue failed:", error?.message || error);
         if (error?.status === 429) {
@@ -252,6 +261,6 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  const server = createServer({ warmWeather: true });
+  const server = createServer({ warmWeather: true, warmFerry: true });
   server.listen(PORT, HOST, () => console.log(`Seomuro: http://${HOST}:${PORT}`));
 }
