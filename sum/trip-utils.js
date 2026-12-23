@@ -1,5 +1,29 @@
-const BLOCKED_STATE = /비운|결항|통제|취소/;
-const NORMAL_STATE = /정상|운항|출항|완료/;
+const BLOCKED_STATE = /비운|결항|통제|취소|휴항|운휴|중단|매진|미운항|운항불가/;
+
+export function islandPicks(islands, weather, ferry, date, today, hour) {
+  if (weather?.forecastDate !== today || date < today) return [];
+  const start = date === today ? Math.max(hour, 8) : 8;
+  if (start >= 18) return [];
+  return islands.flatMap(island => {
+    const points = weather.islands?.[island.id]?.hourly?.filter(p =>
+      p.date === date && Number(p.time.slice(0, 2)) >= start && Number(p.time.slice(0, 2)) <= 18) || [];
+    if (points.length < 2 || points.some(p => p.travel?.level !== "good" ||
+      ![p.temperature, p.rainChance, p.wind].every(Number.isFinite))) return [];
+    const record = ferry?.islands?.[island.id];
+    const road = record?.ferryRequired === false;
+    if (!road) {
+      if (ferry?.forecastDate !== today || ferry.providerStatus?.forecast?.partial) return [];
+      const trips = dateTrips(record?.forecast, date).filter(t => validTime(t.time) &&
+        (date !== today || Number(t.time.slice(0, 2)) > hour));
+      if (!trips.some(t => /^정상(운항)?$/.test(t.state)) ||
+          trips.some(t => BLOCKED_STATE.test(t.state))) return [];
+    }
+    const rain = Math.max(...points.map(p => p.rainChance));
+    const wind = Math.max(...points.map(p => p.wind));
+    return [{ island, rain, wind, road, from: points[0].time, to: points.at(-1).time }];
+  }).sort((a,b) => a.rain - b.rain || a.wind - b.wind || Number(b.road) - Number(a.road)).slice(0,3);
+}
+const NORMAL_STATE = /^(정상|정상운항|운항|출항|완료)$/;
 
 export function ferryProviderNotice(providerStatus) {
   const labels = { forecast: "운항예보", schedule: "시간표", status: "운항이력" };
@@ -28,7 +52,7 @@ export function ferryAvailability(record, date) {
 
 export function suggestFerryTimes(record, date) {
   if (!record || record.ferryRequired === false) return { inbound: "", outbound: "", source: "none", exact: false };
-  const schedules = dateTrips(record.schedule, date).filter((trip) => trip.relation === "endpoint" && validTime(trip.time));
+  const schedules = dateTrips(record.schedule, date).filter((trip) => trip.relation === "endpoint" && validTime(trip.time) && !BLOCKED_STATE.test(trip.state));
   const inbound = schedules.filter((trip) => matchesStop(trip.destination, trip.targetStop) && !matchesStop(trip.origin, trip.targetStop));
   const outbound = schedules.filter((trip) => matchesStop(trip.origin, trip.targetStop) && !matchesStop(trip.destination, trip.targetStop));
   return {

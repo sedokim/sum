@@ -405,6 +405,45 @@
       .screen-island select { min-width: 118px; width: 135px; }
       #mapScreen { height: calc(100dvh - 260px); min-height: 470px; }
     }
+    main.shell { padding-top:6px; }
+    #weatherDetailButton { margin-top:10px; }
+    #pickList:empty { margin:0; }
+    #pickHint { margin-top:8px; }
+    #tourConnection { word-break:keep-all; }
+    button:focus-visible, a:focus-visible, select:focus-visible { outline:3px solid #df8b22; outline-offset:2px; }
+    #picks { display:none; }
+    body[data-view="weather"] #picks { display:block; margin:16px 0 22px; }
+    .pick-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .pick-head h2 { margin:0; font-size:1.28rem; letter-spacing:-.045em; }
+    #pickDates { display:flex; padding:4px; border-radius:14px; background:#e3e8e2; }
+    #pickDates button { background:none; border:0; color:#355357; font-weight:700; border-radius:10px; padding:0 16px; min-height:42px; }
+    #pickDates [aria-pressed=true] { background:#075965; color:white; }
+    #pickList { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr)); gap:12px; margin:12px 0 8px; }
+    .pick { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px; text-align:left; border:1px solid #c9d7cf; background:#fffefa; color:#123941; border-radius:18px; padding:16px 18px; box-shadow:0 3px 8px #103d4410; }
+    .pick:hover,.pick:focus-visible { border-color:#087781; background:#effaf6; }
+    .pick strong { font-size:1.25rem; letter-spacing:-.04em; }
+    .pick b { font-size:.76rem; color:#075965; background:#e1f2ed; padding:5px 9px; border-radius:20px; }
+    .pick:first-child b { background:#ffe5ae; color:#63420c; }
+    .pick span { font-size:.85rem; grid-column:1/-1; }
+    .pick small,#pickHint { font-size:.78rem; color:#486065; margin:0; line-height:1.55; }
+    .pick em { font-style:normal; color:#07646a; font-size:.82rem; font-weight:800; }
+    .weather-map-head h2 { font-size:1.4rem; }
+    .screen-island select { font-size:1rem; min-height:44px; }
+    @media(max-width:650px) {
+      .screen-heading .section-kicker,.weather-map-head .section-kicker,.nav-note { display:none; }
+      .screen-heading { align-items:center; margin:12px 0 4px; }
+      .screen-heading h1 { font-size:1.55rem; }
+      #pickList { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding:0 0 5px; }
+      .pick { flex:0 0 90%; scroll-snap-align:start; padding:13px; }
+      .pick:only-child { flex-basis:100%; }
+      #pickDates button { padding:0 10px; }
+      .weather-map-section { padding:17px 12px; }
+      .weather-map-head p { display:none; }
+      .weather-map-grid { grid-template-columns:minmax(0,1fr); }
+      .weather-map-grid > :last-child { order:-1; }
+      .weather-now-main { margin:10px 0; }
+      .ferry-reserve { font-size:.8rem; }
+    }
   </style>
 </head>
 <body data-view="weather">
@@ -430,6 +469,11 @@
     <p id="tourConnection" role="status" aria-live="polite">섬 관광정보를 불러오는 중입니다.</p>
     <button type="button" class="action button" id="retryTour" hidden>관광정보 다시 불러오기</button>
 
+    <section id="picks" aria-labelledby="pickTitle">
+      <div class="pick-head"><h2 id="pickTitle">오늘의 추천 섬</h2><div id="pickDates" role="group" aria-label="여행 날짜"></div></div>
+      <div id="pickList"></div>
+      <p id="pickHint" role="status">날씨와 교통 정보를 확인하고 있습니다.</p>
+    </section>
     <section class="weather-map-section" id="islandWeather" aria-labelledby="weatherMapTitle">
       <div class="weather-map-head">
         <div><span class="section-kicker" style="color:#7bd3d8">ISLAND WEATHER MAP</span><h2 id="weatherMapTitle">여수 섬 날씨 한눈에 보기</h2><p>실제 지도에서 섬을 선택하면 시간대별 날씨와 여행 정보를 함께 확인할 수 있습니다.</p></div>
@@ -574,7 +618,7 @@
   <script type="module">
     import { publicConfig } from "./public-config.js";
     import { koreaInputDate } from "./date-utils.js";
-    import { ferryAvailability, suggestFerryTimes, recommendationScore, ferryProviderNotice } from "./trip-utils.js";
+    import { ferryAvailability, suggestFerryTimes, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js";
 
     let ISLANDS = [];
     const FERRY_CONTACTS = [
@@ -793,7 +837,33 @@
       renderWeatherMap();
     }
 
+    function renderPicks() {
+      const date = selectedDateKey(), today = koreaDateKey();
+      const list = document.getElementById("pickList");
+      const hint = document.getElementById("pickHint");
+      document.getElementById("pickTitle").textContent = date === today ? "오늘의 추천 섬" : formatApiDate(date) + " 추천 섬";
+      document.getElementById("pickDates").innerHTML = state.availableTravelDates.map(d =>
+        `<button type="button" data-day="${d}" aria-pressed="${d === state.travelDate}">${d === koreaInputDate() ? "오늘" : d.slice(5).replace("-", ".")}</button>`).join("");
+      const picks = islandPicks(ISLANDS, state.weatherData, state.ferryData, date, today, koreaHour());
+      list.innerHTML = picks.map(({island, road, rain, wind, from, to}) =>
+        `<button type="button" class="pick" data-pick="${escapeHtml(island.id)}"><strong>${escapeHtml(island.name)}</strong><b>${road ? "육로·도보" : "정상 예보 있음"}</b><span>최대 강수확률 ${rain}% · 풍속 ${wind}m/s</span><small>${from}–${to} 예보</small><em>상세 보기 →</em></button>`).join("");
+      hint.textContent = picks.length ? "강수확률과 풍속이 낮은 순입니다. 배편은 출발 전 선사에 확인하세요."
+        : !state.ferryData || !state.weatherData || !state.tourData ? "날씨와 교통 정보를 확인하고 있습니다."
+        : date === today && koreaHour() >= 18 ? "오늘 낮 예보가 끝났습니다. 다른 날짜를 선택해 보세요."
+        : "추천 조건을 충족하는 예보가 부족합니다. 다른 날짜나 섬별 날씨를 확인하세요.";
+    }
+    document.getElementById("picks").addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (button?.dataset.day) selectTravelDate(button.dataset.day);
+      if (button?.dataset.pick) {
+        state.selectedId = button.dataset.pick;
+        renderDetail();
+        showView("detail");
+      }
+    });
+    renderPicks();
     function renderWeatherMap() {
+      renderPicks();
       const island = selectedIsland();
       if (!island) return;
       const weatherRecord = state.weatherData?.islands?.[island.id];
@@ -1091,7 +1161,7 @@
     }
 
     function ferryTripHtml(time, ship, route, stateText, reason, reservation = null) {
-      const alert = /비운|결항|통제|취소/.test(stateText);
+      const alert = /비운|결항|통제|취소|미운항|운항불가|운휴|휴항|중단/.test(stateText);
       const note = reason ? `${route} · ${reason}` : route;
       const departure = Date.parse(`${state.travelDate}T${time}:00+09:00`);
       const canBook = reservation && departure > Date.now() && !alert && !/완료|운항중|출항중|입항중|휴항|중단|매진|운휴/.test(stateText);
@@ -1195,6 +1265,7 @@
         renderFerryData();
       }
       if (dateChanged || !snapshotsMatchToday()) await refreshSnapshotData();
+      else renderPicks();
       if (dateChanged) showToast("날짜가 바뀌어 오늘 기준 날씨와 배편으로 갱신했습니다.");
     }
 
@@ -1230,11 +1301,10 @@
       state.travelDate = value;
       els.travelDate.value = value;
       renderTravelCalendar();
-      renderWeatherMap();
-      renderFerryData();
-      renderCards();
       state.lastAutoTimeSignature = "";
-      applyAutomaticFerryTimes();
+      renderCards();
+      if (selectedIsland()) renderDetail();
+      else renderPicks();
       if (announce) showToast(`${formatApiDate(selectedDateKey())} 날씨와 배편으로 변경했습니다.`);
     }
 
@@ -1253,6 +1323,14 @@
       const record = state.ferryData.islands?.[island.id];
       const availability = ferryAvailability(record, selectedDateKey());
       const signature = `${island.id}:${selectedDateKey()}`;
+      if (state.manualTrip && state.manualTrip !== signature) state.manualTrip = "";
+      if (state.timeSource === "schedule" && state.lastAutoTimeSignature !== signature) {
+        els.arrivalTime.value = els.arrivalTime.defaultValue;
+        els.lastFerryTime.value = els.lastFerryTime.defaultValue;
+        state.timeSource = "manual";
+        renderTimePickerState();
+        calculateStay();
+      }
       if (state.manualTrip === signature) {
         els.timeDataHint.textContent = "직접 입력한 시각으로 계산합니다.";
         return;
@@ -1263,7 +1341,7 @@
       }
       const suggested = suggestFerryTimes(record, selectedDateKey());
       if (!suggested.inbound || !suggested.outbound) {
-        els.timeDataHint.textContent = `${availability.label} · 왕복 출항시각을 자동으로 짝지을 수 없어 직접 확인이 필요합니다.`;
+        els.timeDataHint.textContent = `${availability.label} · 예시 시각입니다. 실제 왕복 출항시각을 직접 입력하세요.`;
         return;
       }
       if (state.lastAutoTimeSignature !== signature) {

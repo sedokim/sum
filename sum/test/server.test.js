@@ -7,6 +7,33 @@ import { extractIslandName } from "../tour-island-service.js";
 import { ferryAvailability, suggestFerryTimes, recommendationScore } from "../trip-utils.js";
 import { publicConfig } from "../public-config.js";
 
+import { islandPicks } from "../trip-utils.js";
+
+test("recommendations skip expired, incomplete and unsafe forecasts and unknown ferry access", () => {
+  const d = "20261223";
+  const hourly = ["10:00","11:00"].map(time => ({ date:d, time, temperature:7, rainChance:10, wind:2, travel:{level:"good"} }));
+  const weather = { forecastDate:d, islands:{ a:{hourly} } };
+  const ferry = { forecastDate:d, islands:{} };
+  const run = () => islandPicks([{id:"a"}],weather,ferry,d,d,9).length;
+  assert.equal(run(),0);
+  ferry.islands.a = { ferryRequired:false };
+  assert.equal(run(),1);
+  hourly[0].wind = null;
+  assert.equal(run(),0);
+  hourly[0].wind = 2;
+  hourly[0].travel.level = "alert";
+  assert.equal(run(),0);
+  hourly[0].travel.level = "good";
+  ferry.islands.a = { forecast:[{time:"10:00", date:d, state:"정상"}] };
+  assert.equal(run(),1);
+  ferry.islands.a.forecast[0].state = "통제";
+  assert.equal(run(),0);
+  weather.forecastDate = "20261222";
+  ferry.islands.a = {ferryRequired:false};
+  assert.equal(run(),0);
+  assert.equal(suggestFerryTimes({schedule:[{date:d, time:"09:00", state:"결항", relation:"endpoint", destination:"섬", targetStop:"섬", origin:"여수"}]}, d).inbound,"");
+});
+
 async function withServer(run) {
   const server = createServer({ refreshSnapshots: false });
   await new Promise((resolve, reject) => {
