@@ -88,11 +88,9 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
     if (requestUrl.pathname === "/api/islands") {
       try {
         const view = requestUrl.searchParams.get("view");
-        const catalogue = islandLoader({ basic: view === "basic" || view === "guide" });
-        // Start detail enrichment on the same live area query, without delaying the list.
-        if (view === "guide" && islandLoader === getTourIslands) {
-          void islandLoader({ basic: false }).catch(() => console.warn("Tour detail preload failed"));
-        }
+        const focus = requestUrl.searchParams.get("focus") || "";
+        if (focus && !/^[a-zA-Z0-9_-]{1,64}$/.test(focus)) return sendText(res, "Invalid island", 400, method);
+        const catalogue = islandLoader({ basic: view === "basic" || view === "guide", focus });
         return sendJson(res, await catalogue, 200, method);
       } catch (error) {
         console.error("TourAPI island catalogue failed:", error?.message || error);

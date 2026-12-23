@@ -10,7 +10,8 @@
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
     const initialRequests = new Map();
     if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
-      for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
+      const focus = new URLSearchParams(location.search).get("island") || "geumodo";
+      for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json", "./api/islands?focus=" + encodeURIComponent(focus)]) {
         const timeout = url.includes("islands") ? 55_000 : 190_000;
         initialRequests.set(url, fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) }).catch(() => null));
       }
@@ -880,6 +881,7 @@
     function renderDetail() {
       const island = selectedIsland();
       if (!island) return;
+      loadFocusedDetail(island);
       els.detailImage.src = island.image || "";
       els.detailImage.alt = `${island.name} 풍경`;
       els.detailImage.classList.toggle("no-crop", hasNoDerivativesLicense(island));
@@ -890,7 +892,7 @@
       document.getElementById("screenIsland").value = island.id;
       els.detailName.textContent = island.name;
       els.detailSummary.textContent = island.summary;
-      if (island.detailAvailable === false) els.detailSummary.textContent += " 상세 설명은 현재 조회되지 않아 기본정보만 표시합니다.";
+      if (island.detailAvailable === false) els.detailSummary.textContent += island.detailPending ? " 상세 설명 조회 중입니다." : " 상세 설명은 현재 조회되지 않아 기본정보만 표시합니다.";
       const availability = ferryAvailability(state.ferryData?.islands?.[island.id], selectedDateKey());
       els.detailFacts.innerHTML = [["운항 상태", availability.label], ["걷기 난이도", island.difficultyLabel || "보통"], ["추천 동행", (island.audiences || []).map(audienceLabel).join(" · ") || "누구나"], ["편의 정보", (island.facilities || []).slice(0, 2).join(" · ") || "주변 지도 확인"], ["권장 시간", island.duration], ["대표 경험", island.best]].map(([label, value]) => `<div class="fact"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
       els.detailHighlights.innerHTML = island.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
@@ -904,6 +906,22 @@
       if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 2.25 } });
     }
 
+    async function loadFocusedDetail(island) {
+      if (island.detailAvailable || island.detailPending || Date.now() < (island.retryAt || 0)) return;
+      island.detailPending = true;
+      try {
+        const result = await fetchIslandCatalogue(false, island.id);
+        const detail = result.islands?.find(item => item.id === island.id);
+        if (detail?.detailAvailable) Object.assign(island, detail);
+        else island.retryAt = Date.now() + 300000;
+      } catch { island.retryAt = Date.now() + 60000; }
+      island.detailPending = false;
+      if (selectedIsland() === island) {
+        renderCards();
+        renderDetail();
+        renderSeason();
+      }
+    }
     let catalogueVersion = 0;
     async function loadIslandCatalogue(enrich = false, version = ++catalogueVersion) {
       const connection = document.getElementById("tourConnection");
@@ -916,8 +934,7 @@
         if (!Array.isArray(payload?.islands) || !payload.islands.length) throw new Error("official_data_invalid");
         ISLANDS = payload.islands;
         connection.textContent = `여수 섬 ${ISLANDS.length}곳 · ${new Date(payload.generatedAt).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour:"2-digit",minute:"2-digit" })} 관광정보 조회`;
-        if (payload.basic) connection.textContent += " · 상세정보 불러오는 중";
-        else if (payload.partial) connection.textContent += ` · 상세정보 ${payload.detailsUnavailable}개 미조회: 실시간 기본정보를 표시합니다.`;
+        if (!payload.basic && payload.partial) connection.textContent += ` · 상세정보 ${payload.detailsUnavailable}개 미조회: 실시간 기본정보를 표시합니다.`;
         document.getElementById("detail").hidden = false;
         const picker = document.getElementById("screenIsland");
         picker.innerHTML = ISLANDS.map((island) => `<option value="${escapeHtml(island.id)}">${escapeHtml(island.name)}</option>`).join("");
@@ -925,7 +942,7 @@
         state.selectedId = ISLANDS.some((island) => island.id === state.selectedId) ? state.selectedId : ISLANDS[0].id;
         picker.value = state.selectedId;
         state.tourData = {
-          loadingDetails: Boolean(payload.basic),
+          loadingDetails: false,
           generatedAt: payload.generatedAt,
           source: payload.source,
           islands: Object.fromEntries(ISLANDS.map((island) => [island.id, { keyword: island.name, items: island.relatedItems || [] }]))
@@ -934,7 +951,6 @@
         renderDetail();
         renderSeason();
         renderStamps();
-        if (payload.basic && !enrich) void loadIslandCatalogue(true, version);
       } catch (error) {
         if (version !== catalogueVersion) return;
         if (ISLANDS.length) {
@@ -961,11 +977,11 @@
       renderOfficialData();
     }
 
-    async function fetchIslandCatalogue(basic) {
+    async function fetchIslandCatalogue(basic, focus = "") {
       let rateLimited = false;
       for (const endpoint of endpointCandidates(publicConfig.endpoints.islands)) {
         try {
-          const url = endpoint + (basic ? "?view=guide" : "");
+          const url = endpoint + (basic ? "?view=guide" : "?focus=" + encodeURIComponent(focus));
           const response = await (takeInitialRequest(url) || fetch(url, { cache: "no-store", signal: AbortSignal.timeout(55_000) }));
           if (response.ok) return await response.json();
           if (response.status === 429) { rateLimited = true; break; }

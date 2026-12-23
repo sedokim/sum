@@ -72,6 +72,16 @@ test("guide and details share the active area request and keep island ordering",
   assert.deepEqual(full.islands.map(i => i.id), basic.islands.map(i => i.id));
 });
 
+test("selected island uses only one detail call and shares live area lookup", async () => {
+  let calls = 0;
+  const fetchImpl = async url => { calls++; return reply(areaItems); };
+  const [list, detail] = await Promise.all([getTourIslands({fetchImpl, basic:true}), getTourIslands({fetchImpl, focus:"geumodo"})]);
+  assert.equal(list.islands.length, 2);
+  assert.equal(detail.islands.length, 1);
+  assert.equal(detail.islands[0].id, "geumodo");
+  assert.equal(calls, 2);
+});
+
 test("overlapping requests share only the active fetch", async () => {
   let calls = 0;
   const fetchImpl = async () => { calls++; return reply([areaItems[0]]); };

@@ -5,7 +5,15 @@ const DISCOVERABLE_CONTENT_TYPES = new Set(["12", "14", "25", "28"]);
 const COMMERCIALLY_USABLE_IMAGE_TYPES = new Set(["Type1", "Type3"]);
 const pendingRequests = new WeakMap();
 const basicRequests = new WeakMap();
-export async function getTourIslands({ fetchImpl = fetch, basic = false } = {}) {
+const focusedRequests = new WeakMap();
+const retryAt = new WeakMap();
+export async function getTourIslands({ fetchImpl = fetch, basic = false, focus = "" } = {}) {
+  if (focus) {
+    if (!focusedRequests.has(fetchImpl)) focusedRequests.set(fetchImpl, new Map());
+    const active = focusedRequests.get(fetchImpl);
+    if (!active.has(focus)) active.set(focus, loadTourIslands(fetchImpl, false, focus).finally(() => active.delete(focus)));
+    return active.get(focus);
+  }
   // Competition FAQ: serve TourAPI live, never substitute a stored catalogue.
   // Share only an in-flight request; completed tourism data is not cached.
   const requests = basic ? basicRequests : pendingRequests;
@@ -17,12 +25,12 @@ export async function getTourIslands({ fetchImpl = fetch, basic = false } = {}) 
 }
 
 const activeAreas = new WeakMap();
-async function loadTourIslands(fetchImpl, basic) {
+async function loadTourIslands(fetchImpl, basic, focus) {
   if (!activeAreas.has(fetchImpl)) {
     activeAreas.set(fetchImpl, loadAreaMatches(fetchImpl).finally(() => activeAreas.delete(fetchImpl)));
   }
   const { matches, env, request } = await activeAreas.get(fetchImpl);
-  return enrichMatches(matches, env, request, basic);
+  return enrichMatches(focus ? matches.filter(item => item.id === focus) : matches, env, request, basic, fetchImpl);
 }
 
 async function loadAreaMatches(fetchImpl) {
@@ -72,10 +80,10 @@ async function loadAreaMatches(fetchImpl) {
   return { matches, env, request };
 }
 
-async function enrichMatches(matches, env, request, basic) {
+async function enrichMatches(matches, env, request, basic, fetchImpl) {
   const islands = [];
   let detailsUnavailable = 0;
-  let rateLimited = false;
+  let rateLimited = Date.now() < (retryAt.get(fetchImpl) || 0);
   const detailDeadline = Date.now() + 20_000;
   // Detail enrichment must not discard a successfully fetched live area list.
   // Probe once for quota errors, then bound concurrency while retaining catalogue order.
@@ -87,7 +95,10 @@ async function enrichMatches(matches, env, request, basic) {
         detail = await fetchTourDetail(primary.contentid, env, request);
         detailAvailable = Object.keys(detail).length > 0;
       } catch (error) {
-        if (error.status === 429) rateLimited = true;
+        if (error.status === 429) {
+          rateLimited = true;
+          retryAt.set(fetchImpl, Date.now() + 300_000);
+        }
       }
     }
     if (!detailAvailable) detailsUnavailable += 1;
