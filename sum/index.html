@@ -510,6 +510,84 @@
       .nav { min-height:54px; }
       .nav .brand { font-size:20px; }
     }
+    :root { --sand:#f6f8fa; --ink:#142e40; --sea:#006e70; --sea-dark:#005c5f; --line:#dce5e8; --muted:#516776; }
+    body { letter-spacing:-.025em; }
+    .site-header { background:white; border-color:var(--line); }
+    .nav .menu-toggle { min-height:44px; border:none; padding:0 6px; font-size:0; }
+    .nav .menu-toggle span { font-size:22px; }
+    .nav .brand { gap:5px; font-size:23px; }
+    .nav .brand-mark { width:33px; height:33px; background:var(--sea); border-radius:50%; color:white; }
+    .quick-nav { margin-left:auto; display:flex; gap:26px; }
+    .quick-nav button { display:flex; align-items:center; justify-content:center; gap:6px; border:0; border-bottom:3px solid transparent; background:none; color:var(--muted); padding:3px 4px 0; min-height:66px; font-size:15px; font-weight:700; }
+    .quick-nav svg { width:18px; height:18px; }
+    .quick-nav [aria-current],.quick-nav button:hover { border-color:var(--sea); color:var(--sea); }
+    .screen-heading { margin:22px 0 16px; }
+    .screen-heading h1 { font-size:28px; }
+    .screen-island select { background:white; border:1px solid #cddadd; border-radius:10px; cursor:pointer; }
+    .routebar { padding-bottom:16px; }
+    #pickDates { padding:4px; background:#e5ecef; border-radius:12px; gap:0; }
+    #pickDates button { color:#435866; border:0; min-height:40px; padding:0 20px; border-radius:9px; font-size:15px; }
+    #pickDates button[aria-pressed=true] { background:white; color:var(--sea-dark); box-shadow:0 1px 5px #1738401f; }
+    #shareGuide { display:flex; align-items:center; gap:7px; border:0; color:var(--sea-dark); font-size:14px; padding:0 6px; border-radius:9px; }
+    #shareGuide:hover { background:#e0efeb; }
+    .spread { border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:0 6px 24px #15354f08; grid-template-columns:1.13fr 1fr; }
+    .coast { background:linear-gradient(160deg,#c3e5e7,#81b2be); }
+    .coast figcaption { border-radius:0 8px 0 0; background:#ffffffed; font-size:10px; }
+    .coast button { position:absolute; top:50%; transform:translateY(-50%); background:#fff; color:var(--ink); width:44px; height:44px; border-radius:50%; border:0; font-size:26px; box-shadow:0 2px 10px #091d3533; }
+    #prevIsland { left:14px; } #nextIsland { right:14px; }
+    .coast button:hover { background:#dbf7f2; }
+    .ticket { padding:30px 36px; }
+    .ticket h2 { font-family:var(--font); font-size:42px; margin:8px 0 20px; }
+    .folio { font:600 14px/1.5 var(--font); letter-spacing:0; color:var(--muted); }
+    .ticket button,.ticket a { padding:15px 0; }
+    .ticket button::after,.ticket a::after { content:"›"; font-size:21px; line-height:1; text-align:right; }
+    .ticket button:hover,.ticket a:hover { background:#f4faf9; }
+    .ticket #planLink { border:0; border-radius:11px; justify-content:center; gap:14px; margin-top:14px; }
+    #alternative { border-radius:10px; margin-top:12px; padding:14px 18px; background:#fff0d8; }
+    .pick { border:1px solid var(--line); padding:15px; border-radius:14px; background:white; grid-template-columns:1fr auto; column-gap:10px; }
+    .pick:hover,.pick:focus-visible { padding:15px; border:1px solid var(--sea); border-radius:14px; background:white; }
+    .pick strong { font-size:19px; }
+    .pick img { width:100%; height:130px; object-fit:cover; display:block; border-radius:9px; }
+    .pick img.no-crop { object-fit:contain; }
+    .pick .pick-photo { position:relative; margin-bottom:6px; }
+    .pick .pick-photo small { position:absolute; bottom:0; right:0; background:#fffffff2; font-size:10px; padding:2px 5px; }
+    #pickList { gap:14px; }
+    .weather-map-section,.planner,.detail,.utility-card,.island-card,.toolbar { border-radius:16px; }
+    .weather-map-section,.planner,.detail,.detail-copy { background:#133548; }
+    .action,.light-button,.filter,.weather-detail-button,.island-weather-map,.calculator,.weather-panel { border-radius:10px; }
+    [id] { scroll-margin-top:80px; }
+    @media(max-width:850px) {
+      body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
+      .nav { min-height:54px; padding:4px 0; gap:10px; }
+      .quick-nav { position:fixed; bottom:0; left:0; right:0; background:white; padding:0 4px env(safe-area-inset-bottom); gap:0; border-top:1px solid var(--line); box-shadow:0 -3px 16px #1328320a; }
+      .quick-nav button { min-height:62px; flex:1; font-size:12px; flex-direction:column; gap:3px; padding:0; border:0; border-top:3px solid transparent; }
+      .quick-nav svg { width:20px; height:20px; }
+      .quick-nav button[aria-current] { border-top-color:var(--sea); }
+      #toast { bottom:86px; }
+      .screen-heading { margin:7px 0 10px; }
+      .screen-heading h1 { font-size:21px; }
+      .screen-island select { width:119px; }
+      .routebar { padding-bottom:12px; }
+      #pickDates button { padding:0 11px; font-size:13px; }
+      #shareGuide { font-size:13px; }
+      .spread { grid-template-columns:1fr; border-radius:15px; }
+      .coast { min-height:0; height:clamp(150px,48vw,300px); }
+      .ticket { padding:16px; }
+      .ticket h2 { font-size:30px; margin:4px 0 12px; }
+      .folio { font-size:12px; }
+      .ticket button,.ticket a { padding:12px 0; font-size:14px; grid-template-columns:62px 1fr 12px; }
+      .ticket #planLink { margin-top:8px; }
+      #pickList { grid-template-columns:1fr; gap:10px; }
+      .pick,.pick:hover,.pick:focus-visible { grid-template-columns:84px 1fr auto; padding:11px; }
+      .pick .pick-photo { grid-column:1; grid-row:1/4; margin:0; }
+      .pick img { height:90px; }
+      .pick .pick-photo small { font-size:9px; padding:1px; }
+      .pick span:not(.pick-photo) { grid-column:2/4; font-size:12px; }
+      .pick small,.pick em,.pick b { font-size:11px; }
+      .pick strong { grid-column:2; font-size:16px; }
+      #alternative { font-size:13px; }
+    }
+    @media(max-width:360px) { #pickDates button { padding:0 8px; } .pick,.pick:hover,.pick:focus-visible { grid-template-columns:62px 1fr auto; gap:5px; } }
   </style>
 </head>
 <body data-view="weather">
@@ -525,7 +603,13 @@
         <button type="button" data-view-link="season">04 <span>시즌·스탬프<small>추천 계절과 여행 기록</small></span></button>
         <button type="button" data-view-link="map" id="openMapNav">05 <span>주변 지도<small>숙박·편의시설 검색</small></span></button>
       </nav>
-      <span class="nav-note">여수시 · 섬 여행 안내소</span>
+      <nav class="quick-nav" aria-label="바로가기">
+        <button data-view-link="weather"><i data-lucide="compass"></i>여행 안내</button>
+        <button data-view-link="tags"><i data-lucide="search"></i>섬 찾기</button>
+        <button data-view-link="planner"><i data-lucide="clock"></i>시간 계산</button>
+        <button data-view-link="map"><i data-lucide="map"></i>주변 지도</button>
+        <button data-view-link="season"><i data-lucide="stamp"></i>여행 기록</button>
+      </nav>
     </div>
   </header>
 
@@ -536,12 +620,14 @@
     <button type="button" class="action button" id="retryTour" hidden>관광정보 다시 불러오기</button>
 
     <section id="guide" aria-label="섬 여행 안내">
-      <div class="routebar"><div id="pickDates" role="group" aria-label="여행 날짜"></div><button type="button" id="shareGuide">링크 복사 ↗</button></div>
+      <div class="routebar"><div id="pickDates" role="group" aria-label="여행 날짜"></div><button type="button" id="shareGuide"><i data-lucide="link" width="16" height="16"></i>링크 복사</button></div>
       <input id="shareFallback" hidden readonly aria-label="여행 링크">
       <div class="spread">
-        <figure class="coast"><img id="coastPhoto" hidden referrerpolicy="no-referrer" alt=""><figcaption id="photoSource">여수 섬 여행</figcaption></figure>
+        <figure class="coast"><img id="coastPhoto" hidden referrerpolicy="no-referrer" alt=""><figcaption id="photoSource">여수 섬 여행</figcaption>
+          <button id="prevIsland" aria-label="이전 섬" disabled>‹</button><button id="nextIsland" aria-label="다음 섬" disabled>›</button>
+        </figure>
         <div class="ticket">
-          <div class="folio">YEOSU / ISLANDS <span id="guideDay"></span></div>
+          <div class="folio"><span id="islandPosition"></span><span id="guideDay"></span></div>
           <h2 id="guideName">여수의 섬</h2>
           <a href="#islandWeatherMap" id="jumpWeather"><b>날씨</b><span id="guideWeather">예보 확인 중</span></a>
           <button type="button" id="jumpFerry"><b>교통</b><span id="guideFerry">운항정보 확인 중</span></button>
@@ -819,7 +905,7 @@
         if (version !== catalogueVersion) return;
         if (!Array.isArray(payload?.islands) || !payload.islands.length) throw new Error("official_data_invalid");
         ISLANDS = payload.islands;
-        connection.textContent = `실시간 조회 ${new Date(payload.generatedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · ${ISLANDS.length}개 섬`;
+        connection.textContent = `여수 섬 ${ISLANDS.length}곳 · ${new Date(payload.generatedAt).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour:"2-digit",minute:"2-digit" })} 관광정보 조회`;
         if (payload.basic) connection.textContent += " · 상세정보 불러오는 중";
         else if (payload.partial) connection.textContent += ` · 상세정보 ${payload.detailsUnavailable}개 미조회: 실시간 기본정보를 표시합니다.`;
         document.getElementById("detail").hidden = false;
@@ -924,6 +1010,14 @@
     }
 
     const byId = id => document.getElementById(id);
+    for (const [id,step] of [["prevIsland",-1],["nextIsland",1]]) {
+      byId(id).onclick = () => {
+        if (!ISLANDS.length) return;
+        const index = ISLANDS.indexOf(selectedIsland());
+        byId("screenIsland").value = ISLANDS[(index + step + ISLANDS.length) % ISLANDS.length].id;
+        byId("screenIsland").dispatchEvent(new Event("change"));
+      };
+    }
     function renderGuide(date, today) {
       const island = selectedIsland();
       byId("guideDay").textContent = state.travelDate.replaceAll("-", ".");
@@ -931,6 +1025,8 @@
       byId("shareGuide").disabled = !island;
       if (!island) return;
       byId("guideName").textContent = island.name;
+      byId("islandPosition").textContent = "여수 · " + (ISLANDS.indexOf(island)+1) + " / " + ISLANDS.length;
+      byId("prevIsland").disabled = byId("nextIsland").disabled = ISLANDS.length < 2;
       const photo = byId("coastPhoto");
       if (photo.dataset.island !== island.id || photo.getAttribute("src") !== island.image) {
         photo.dataset.island = island.id;
@@ -992,10 +1088,17 @@
       document.getElementById("pickTitle").textContent = date === today ? "오늘의 추천 섬" : formatApiDate(date) + " 추천 섬";
       document.getElementById("pickDates").innerHTML = state.availableTravelDates.map(d =>
         `<button type="button" data-day="${d}" aria-pressed="${d === state.travelDate}">${d === koreaInputDate() ? "오늘" : d.slice(5).replace("-", ".")}</button>`).join("");
-      const picks = islandPicks(ISLANDS, state.weatherData, state.ferryData, date, today, koreaHour());
+      let picks = islandPicks(ISLANDS, state.weatherData, state.ferryData, date, today, koreaHour());
+      let suggestedDay = state.travelDate;
+      if (!picks.length && date === today && state.availableTravelDates.includes(koreaInputDate(1))) {
+        suggestedDay = koreaInputDate(1);
+        picks = islandPicks(ISLANDS, state.weatherData, state.ferryData, suggestedDay.replaceAll("-",""), today, koreaHour());
+        if (picks.length) byId("pickTitle").textContent = "내일의 추천 섬 · " + suggestedDay.slice(5).replace("-", ".");
+      }
+      list.dataset.day = suggestedDay;
       list.innerHTML = picks.map(({island, road, rain, wind, from, to}) =>
-        `<button type="button" class="pick" data-pick="${escapeHtml(island.id)}"><strong>${escapeHtml(island.name)}</strong><b>${road ? "육로·도보" : "정상 예보 있음"}</b><span>최대 강수확률 ${rain}% · 풍속 ${wind}m/s</span><small>${from}–${to} 예보</small><em>여행 안내 보기 →</em></button>`).join("");
-      hint.textContent = picks.length ? "강수확률과 풍속이 낮은 순입니다. 배편은 출발 전 선사에 확인하세요."
+        `<button type="button" class="pick" data-pick="${escapeHtml(island.id)}"><span class="pick-photo">${island.image ? `<img loading="lazy" referrerpolicy="no-referrer" alt="" class="${hasNoDerivativesLicense(island) ? "no-crop" : ""}" src="${escapeHtml(island.image)}"><small>© 한국관광공사</small>` : ""}</span><strong>${escapeHtml(island.name)}</strong><b>${road ? "육로·도보" : "정상 예보 있음"}</b><span>최대 강수확률 ${rain}% · 풍속 ${wind}m/s</span><small>${from}–${to} 예보</small><em>선택 →</em></button>`).join("");
+      hint.textContent = picks.length ? (suggestedDay !== state.travelDate ? "오늘 추천이 없어 내일 기준으로 안내합니다. 섬을 선택하면 여행 날짜도 내일로 바뀝니다." : "강수확률과 풍속이 낮은 순입니다. 배편은 출발 전 선사에 확인하세요.")
         : !state.ferryData || !state.weatherData || !state.tourData ? "날씨와 교통 정보를 확인하고 있습니다."
         : date === today && koreaHour() >= 18 ? "오늘 낮 예보가 끝났습니다. 다른 날짜를 선택해 보세요."
         : "추천 조건을 충족하는 예보가 부족합니다. 다른 날짜나 섬별 날씨를 확인하세요.";
@@ -1004,6 +1107,8 @@
       const button = event.target.closest("button");
       if (button?.dataset.pick) {
         state.selectedId = button.dataset.pick;
+        const day = byId("pickList").dataset.day;
+        if (state.travelDate !== day) selectTravelDate(day);
         renderDetail();
         window.scrollTo({top:0, behavior:"instant"});
         byId("guideName").setAttribute("tabindex","-1");
@@ -1516,7 +1621,7 @@
       if (!viewNames[view]) view = "weather";
       document.body.dataset.view = view;
       document.getElementById("screenTitle").textContent = viewNames[view];
-      document.querySelectorAll(".feature-menu [data-view-link]").forEach((button) => {
+      document.querySelectorAll(".feature-menu [data-view-link], .quick-nav [data-view-link]").forEach((button) => {
         if (button.dataset.viewLink === view || (view === "detail" && button.dataset.viewLink === "tags")) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       });
