@@ -204,7 +204,7 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
     const grid = toKmaGrid(location.lat, location.lon);
     const gridKey = `${grid.nx},${grid.ny}`;
     if (!grids.has(gridKey)) grids.set(gridKey, { grid, targets: [] });
-    grids.get(gridKey).targets.push({ id, location });
+    grids.get(gridKey).targets.push({ id });
   }
   const unavailableIslands = [];
   // Three bounded workers keep first-load refresh inside the server timeout.
@@ -212,9 +212,8 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
   await Promise.all(Array.from({ length: Math.min(3, pendingGrids.length) }, async () => {
     while (pendingGrids.length) {
       const { grid, targets } = pendingGrids.shift();
-      const gridKey = `${grid.nx},${grid.ny}`;
       try {
-        logger.log(`KMA forecast: grid ${gridKey}`);
+        logger.log("KMA forecast request");
         const payload = await request(buildApiUrl("weatherForecast", "villageForecast", {
           base_date: weatherBase.baseDate,
           base_time: weatherBase.baseTime,
@@ -223,17 +222,18 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
           numOfRows: 2000
         }, env), 2, 12_000);
         if (payload?.response?.header?.resultCode !== "00") {
-          throw new Error(`KMA forecast error: ${payload?.response?.header?.resultMsg || gridKey}`);
+          throw new Error("KMA forecast error");
         }
         const hourly = normalizeWeather(payload?.response?.body?.items?.item, currentForecastStamp);
         if (!hourly.length) throw new Error("Empty weather response; preserving previous data");
-        for (const { id, location } of targets) weatherResult.islands[id] = { location, grid, current: hourly[0], hourly };
+        // Coordinates and derived grid cells are for this request only, never for storage or previews.
+        for (const { id } of targets) weatherResult.islands[id] = { current: hourly[0], hourly };
         if (targets.some(target => target.id === "geumodo")) {
           onPreview?.({ ...weatherResult, islands: { ...weatherResult.islands }, preview: true, partial: true });
         }
       } catch {
         unavailableIslands.push(...targets.map(({ id }) => id));
-        logger.warn(`KMA forecast unavailable: grid ${gridKey}`);
+        logger.warn("KMA forecast unavailable");
       }
       await pause(120);
     }

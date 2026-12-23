@@ -478,6 +478,8 @@
     .ticket button::after,.ticket a::after { content:"↗"; color:var(--sea); }
     .ticket b { color:var(--sea-dark); font-size:14px; }
     .ticket span { overflow-wrap:anywhere; }
+    .update-time { display:block; font-size:12px; font-weight:500; color:#526576; margin-top:3px; line-height:1.4; }
+    .update-time:empty { display:none; }
     .ticket #planLink { display:flex; justify-content:space-between; padding:13px 16px; margin-top:10px; color:white; background:var(--sea); font-weight:700; }
     .ticket #planLink::after { content:"→"; color:white; }
     #alternative { padding:12px; border:0; background:#ffedcd; color:#694008; text-align:left; width:100%; }
@@ -643,8 +645,8 @@
           <div class="ticket-heading"><h2 id="guideName">여수의 섬</h2>
             <div class="folio"><span id="guideDay"></span><span id="islandPosition"></span></div>
           </div>
-          <a href="#islandWeatherMap" id="jumpWeather"><b><i data-lucide="cloud-sun"></i>날씨</b><span id="guideWeather">예보 확인 중</span></a>
-          <button type="button" id="jumpFerry"><b><i data-lucide="ship"></i>교통</b><span id="guideFerry">운항정보 확인 중</span></button>
+          <a href="#islandWeatherMap" id="jumpWeather"><b><i data-lucide="cloud-sun"></i>날씨</b><span><span id="guideWeather">예보 확인 중</span><small class="update-time" id="weatherStamp"></small></span></a>
+          <button type="button" id="jumpFerry"><b><i data-lucide="ship"></i>교통</b><span><span id="guideFerry">운항정보 확인 중</span><small class="update-time" id="ferryStamp"></small></span></button>
           <button type="button" id="jumpTour"><b><i data-lucide="camera"></i>인근 명소</b><span id="guideTour">관광정보 확인 중</span></button>
           <button type="button" data-view-link="map"><b><i data-lucide="map-pin"></i>주변 시설</b><span>숙박 · 편의점 · 화장실</span></button>
           <button type="button" id="planLink" data-view-link="planner">당일 여행 시간 계산</button>
@@ -747,6 +749,7 @@
           </details>
           <details class="ferry-feed" data-mobile-collapse open>
             <summary><span>여객선 운항정보</span><span class="ferry-data-status" id="ferryDataStatus">불러오는 중</span></summary>
+            <small class="update-time" id="ferryDetailStamp"></small>
             <div id="ferryDataList"></div>
           </details>
           <div class="actions">
@@ -1050,6 +1053,7 @@
       renderWeatherMap();
     }
 
+    const stampFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     const byId = id => document.getElementById(id);
     for (const [id,step] of [["prevIsland",-1],["nextIsland",1]]) {
       byId(id).onclick = () => {
@@ -1142,6 +1146,8 @@
     };
     function renderTravelGuide() {
       const date = selectedDateKey(), today = koreaDateKey();
+      byId("weatherStamp").textContent = snapshotStamp(state.weatherData);
+      byId("ferryStamp").textContent = snapshotStamp(state.ferryData);
       renderGuide(date,today);
       document.getElementById("pickDates").innerHTML = state.availableTravelDates.map(d =>
         `<button type="button" data-day="${d}" aria-pressed="${d === state.travelDate}">${d === koreaInputDate() ? "오늘" : d.slice(5).replace("-", ".")}</button>`).join("");
@@ -1165,7 +1171,7 @@
         els.weatherPanel.innerHTML = '<p class="weather-panel-empty">기상정보를 일시적으로 불러오지 못했습니다. 잠시 후 자동으로 다시 확인합니다.</p>';
         return;
       }
-      els.weatherUpdate.textContent = `${formatApiDate(selectedDate)} 선택 · ${formatWeatherUpdated(state.weatherData.generatedAt)} 갱신`;
+      els.weatherUpdate.textContent = `${formatApiDate(selectedDate)} 선택 · ${snapshotStamp(state.weatherData)}`;
       const hourly = Array.isArray(weatherRecord?.hourly) ? weatherRecord.hourly.filter((point) => point.date === selectedDate).slice(0, 24) : [];
       const current = weatherPointForDate(hourly, selectedDate);
       if (!current) {
@@ -1243,8 +1249,15 @@
     }
 
     function formatWeatherUpdated(value) {
-      if (!value) return "갱신일 미상";
-      return new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      if (!Number.isFinite(Date.parse(value))) return "시각 미상";
+      return stampFormat.format(new Date(value));
+    }
+    function snapshotStamp(data) {
+      if (!data) return "";
+      if (!Number.isFinite(Date.parse(data.generatedAt))) return "갱신 시각 미상";
+      const day = new Date(Date.parse(data.generatedAt) + 9 * 3600000).toISOString().slice(0,10).replaceAll("-","");
+      const status = day !== koreaDateKey() ? "이전 자료" : data.preview ? "일부 갱신 중" : data.partial ? "부분 갱신" : "갱신";
+      return `${formatWeatherUpdated(data.generatedAt)} ${status} · 한국시간`;
     }
 
     function loadActualWeatherMap() {
@@ -1362,6 +1375,7 @@
     }
 
     function renderFerryData() {
+      byId("ferryDetailStamp").textContent = snapshotStamp(state.ferryData);
       const island = selectedIsland();
       if (!island) return;
       if (!state.ferryData) {

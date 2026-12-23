@@ -33,10 +33,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.5225925094,
-        "lon": 127.7494836083
-      },
       "note": "낚시",
       "difficultyLevel": "challenge",
       "difficultyLabel": "활동적",
@@ -96,10 +92,6 @@
       "license": "공공누리 제3유형(출처표시·변경금지)",
       "imageRightsCode": "Type3",
       "noDerivatives": true,
-      "location": {
-        "lat": 34.0274901869,
-        "lon": 127.308948058
-      },
       "note": "등대·꽃",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -170,10 +162,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.592734117,
-        "lon": 127.5556321046
-      },
       "note": "해수욕장·공룡",
       "difficultyLevel": "normal",
       "difficultyLabel": "보통",
@@ -228,10 +216,6 @@
       "license": "공공누리 제3유형(출처표시·변경금지)",
       "imageRightsCode": "Type3",
       "noDerivatives": true,
-      "location": {
-        "lat": 34.5907648935,
-        "lon": 127.5556571518
-      },
       "note": "공룡·화석",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -297,10 +281,6 @@
       "license": "공공누리 제3유형(출처표시·변경금지)",
       "imageRightsCode": "Type3",
       "noDerivatives": true,
-      "location": {
-        "lat": 34.7444013572,
-        "lon": 127.7678097276
-      },
       "note": "등대·꽃",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -384,10 +364,6 @@
       "license": "공공누리 제3유형(출처표시·변경금지)",
       "imageRightsCode": "Type3",
       "noDerivatives": true,
-      "location": {
-        "lat": 34.6049811875,
-        "lon": 127.7876948625
-      },
       "note": "해수욕장·일출",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -449,10 +425,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.7422914618,
-        "lon": 127.6639160892
-      },
       "note": "섬여행·다도해",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -511,10 +483,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.5932880043,
-        "lon": 127.6238927933
-      },
       "note": "꽃",
       "difficultyLevel": "normal",
       "difficultyLabel": "보통",
@@ -568,10 +536,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.2902784788,
-        "lon": 127.3612482313
-      },
       "note": "섬여행·다도해",
       "difficultyLevel": "normal",
       "difficultyLabel": "보통",
@@ -621,10 +585,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.4878528811,
-        "lon": 127.8038797409
-      },
       "note": "해수욕장·낚시",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -679,10 +639,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.7332714952,
-        "lon": 127.7359461298
-      },
       "note": "섬여행·다도해",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -730,10 +686,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.0555333413,
-        "lon": 127.5827180307
-      },
       "note": "꽃",
       "difficultyLevel": "challenge",
       "difficultyLabel": "활동적",
@@ -782,10 +734,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.609381165,
-        "lon": 127.6539175431
-      },
       "note": "등대·낚시",
       "difficultyLevel": "easy",
       "difficultyLabel": "가벼움",
@@ -835,10 +783,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.4113446936,
-        "lon": 127.8007486027
-      },
       "note": "등대",
       "difficultyLevel": "normal",
       "difficultyLabel": "보통",
@@ -887,10 +831,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.2285833657,
-        "lon": 127.2428045102
-      },
       "note": "해수욕장·일출",
       "difficultyLevel": "normal",
       "difficultyLabel": "보통",
@@ -940,10 +880,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.4367446659,
-        "lon": 127.8022783877
-      },
       "note": "등대·낚시",
       "difficultyLevel": "challenge",
       "difficultyLabel": "활동적",
@@ -993,10 +929,6 @@
       "license": "공공누리 제1유형(출처표시)",
       "imageRightsCode": "Type1",
       "noDerivatives": false,
-      "location": {
-        "lat": 34.593456466,
-        "lon": 127.567739362
-      },
       "note": "공룡·화석",
       "difficultyLevel": "normal",
       "difficultyLabel": "보통",

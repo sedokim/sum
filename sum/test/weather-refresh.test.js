@@ -69,6 +69,23 @@ test("weather-only refresh survives TourAPI failure and never calls ferry APIs",
   });
 });
 
+test("live TourAPI coordinates are used for weather lookup but not persisted or previewed", async () => {
+  await withDirectory(async root => {
+    let preview;
+    await refreshSnapshots(options(root, {
+      kind: "weather", request: async () => weatherPayload,
+      islandLoader: async () => ({ islands: [{ id: "tour-test", location: { lat: 34.56789, lon: 127.67891 } }] }),
+      onPreview: data => { preview = data; }
+    }));
+    const saved = JSON.parse(await fs.readFile(path.join(root, "data/weather-api.json"), "utf8"));
+    assert.equal(saved.islands["tour-test"].current.temperature, 22);
+    assert.ok(preview.islands.geumodo);
+    for (const payload of [preview, saved]) {
+      assert.doesNotMatch(JSON.stringify(payload), /"(location|grid|lat|lon|nx|ny)":|34\.56789|127\.67891/);
+    }
+  });
+});
+
 test("one failed KMA grid leaves other islands available and marks the snapshot partial", async () => {
   await withDirectory(async (root) => {
     let calls = 0;
