@@ -8,9 +8,9 @@ import { loadApiEnv } from "./api-env.js";
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 // A provider failure must never prevent another provider's successful update.
-export async function refreshSnapshots({ kind = "all", env, root = projectRoot, now = new Date(), request = fetchJson, islandLoader = getTourIslands, pause = wait, logger = console } = {}) {
+export async function refreshSnapshots({ kind = "all", env, root = projectRoot, now = new Date(), request = fetchJson, islandLoader = getTourIslands, pause = wait, logger = console, onPreview } = {}) {
   if (!["all", "weather", "ferry"].includes(kind)) throw new Error("Unknown snapshot kind");
-  const context = { root, env: env || await loadApiEnv(), now, request, islandLoader, pause, logger };
+  const context = { root, env: env || await loadApiEnv(), now, request, islandLoader, pause, logger, onPreview };
   const kinds = kind === "all" ? ["weather", "ferry"] : [kind];
   const results = await Promise.allSettled(kinds.map(async (dataset) => {
     const payload = dataset === "weather" ? await refreshWeatherData(context) : await refreshFerryData(context);
@@ -171,7 +171,7 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
   return ferryResult;
 }
 
-async function refreshWeatherData({ env, now, request, islandLoader, pause, logger }) {
+async function refreshWeatherData({ env, now, request, islandLoader, pause, logger, onPreview }) {
   const weatherBase = latestKmaBase(now);
   const currentForecastStamp = koreaDateTimeStamp(now);
   const weatherResult = {
@@ -223,6 +223,9 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
         const hourly = normalizeWeather(payload?.response?.body?.items?.item, currentForecastStamp);
         if (!hourly.length) throw new Error("Empty weather response; preserving previous data");
         for (const { id, location } of targets) weatherResult.islands[id] = { location, grid, current: hourly[0], hourly };
+        if (targets.some(target => target.id === "geumodo")) {
+          onPreview?.({ ...weatherResult, islands: { ...weatherResult.islands }, preview: true, partial: true });
+        }
       } catch {
         unavailableIslands.push(...targets.map(({ id }) => id));
         logger.warn(`KMA forecast unavailable: grid ${gridKey}`);
@@ -239,7 +242,9 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const kind = process.argv.find((arg) => arg.startsWith("--kind="))?.slice(7) || "all";
-    const results = await refreshSnapshots({ kind });
+    const results = await refreshSnapshots({ kind, onPreview: payload => {
+      if (process.connected) process.send(payload);
+    } });
     for (const [dataset, result] of Object.entries(results)) {
       if (result.status === "rejected") {
         console.error(`${dataset} snapshot refresh failed; previous data retained: ${result.reason?.message || "API unavailable"}`);

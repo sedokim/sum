@@ -10,7 +10,7 @@
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
     const initialRequests = new Map();
     if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
-      for (const url of ["./api/islands?view=basic", "./data/weather-api.json", "./data/ferry-api.json"]) {
+      for (const url of ["./api/islands?view=basic", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
         const timeout = url.includes("islands") ? 55_000 : 190_000;
         initialRequests.set(url, fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) }).catch(() => null));
       }
@@ -1010,12 +1010,23 @@
 
     async function loadWeatherData() {
       try {
-        const payload = await fetchApiJson(publicConfig.endpoints.weatherSnapshot);
+        const endpoint = publicConfig.endpoints.weatherSnapshot;
+        const payload = await fetchApiJson(endpoint + "?view=first");
         if (!payload?.islands) throw new Error("weather_data_invalid");
         state.weatherData = payload;
+        if (payload.preview) {
+          syncTravelDateRange();
+          renderWeatherMap();
+          try {
+            const full = await fetchApiJson(endpoint);
+            if (full?.islands?.geumodo && full.forecastDate === payload.forecastDate) state.weatherData = full;
+          } finally {
+            if (state.weatherData === payload) payload.preview = false;
+          }
+        }
         syncTravelDateRange();
       } catch {
-        state.weatherData = { error: true, islands: {} };
+        if (state.weatherData?.forecastDate !== koreaDateKey()) state.weatherData = { error: true, islands: {} };
       }
       renderWeatherMap();
     }
@@ -1050,7 +1061,7 @@
       }
       const hours = state.weatherData?.islands?.[island.id]?.hourly?.filter(p => p.date === date) || [];
       const point = weatherPointForDate(hours,date);
-      byId("guideWeather").textContent = point ? [point.time, point.condition, Number.isFinite(point.temperature) ? point.temperature+"°C" : "", Number.isFinite(point.rainChance) ? "강수 "+point.rainChance+"%" : ""].filter(Boolean).join(" · ") : state.weatherData ? "예보 미제공" : "예보 확인 중";
+      byId("guideWeather").textContent = point ? [point.time, point.condition, Number.isFinite(point.temperature) ? point.temperature+"°C" : "", Number.isFinite(point.rainChance) ? "강수 "+point.rainChance+"%" : ""].filter(Boolean).join(" · ") : state.weatherData && !state.weatherData.preview ? "예보 미제공" : "예보 확인 중";
       const record = state.ferryData?.islands?.[island.id];
       const access = ferryAvailability(record,date);
       const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
@@ -1106,7 +1117,7 @@
       const selectedDate = selectedDateKey();
       renderActualWeatherMarkers();
 
-      if (!state.weatherData) {
+      if (!state.weatherData || (state.weatherData.preview && !weatherRecord)) {
         els.weatherUpdate.textContent = "기상정보 불러오는 중";
         els.weatherPanel.innerHTML = '<p class="weather-panel-empty">섬별 기상정보를 준비하고 있습니다.</p>';
         return;

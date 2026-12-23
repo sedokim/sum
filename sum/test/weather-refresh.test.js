@@ -157,6 +157,37 @@ test("refresh locks and failure cooldowns are independent for weather and ferry"
   assert.deepEqual(calls, ["ferry", "weather"]);
 });
 
+test("cold first screen receives today's preview before the full forecast, using one refresh", async () => {
+  const forecastDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date()).replaceAll("-", "");
+  const gate = Promise.withResolvers();
+  let calls = 0, snapshot;
+  const server = createServer({
+    warmWeather: true,
+    readSnapshot: async () => snapshot,
+    runSnapshotRefresh: async (kind, preview) => {
+      calls++;
+      const islands = { geumodo: { hourly: [{}] } };
+      preview({ forecastDate, islands, preview: true, partial: true });
+      await gate.promise;
+      snapshot = { forecastDate, islands: { ...islands, geomundo: {} } };
+    }
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/data/weather-api.json`;
+    const first = await fetch(url + "?view=first", { signal: AbortSignal.timeout(1500) });
+    assert.equal((await first.json()).preview, true);
+    assert.equal(snapshot, undefined);
+    gate.resolve();
+    const full = await fetch(url);
+    assert.deepEqual(await full.json(), snapshot);
+    assert.equal(calls, 1);
+  } finally {
+    gate.resolve();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test("today's usable weather is sent during a slow warmup without duplicate refreshes", async () => {
   const forecastDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date()).replaceAll("-", "");
   const snapshot = { forecastDate, partial: true, islands: { geumodo: { hourly: [{}] } } };

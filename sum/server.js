@@ -1,7 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { getTourIslands } from "./tour-island-service.js";
@@ -20,9 +20,30 @@ const execFileAsync = promisify(execFile);
  * browser map keys must be domain-restricted in Kakao Developers.
  */
 export function createServer({ readSnapshot = createSnapshotReader(), refreshSnapshots = true, islandLoader = getTourIslands, runSnapshotRefresh = executeSnapshotRefresh, warmWeather = false } = {}) {
-  const ensureDailySnapshot = createDailySnapshotRefresher({ readSnapshot, runRefresh: runSnapshotRefresh });
+  let firstWeather;
+  const ensureDailySnapshot = createDailySnapshotRefresher({ readSnapshot, runRefresh: async kind => {
+    if (kind !== "weather") return runSnapshotRefresh(kind);
+    try {
+      await runSnapshotRefresh(kind, payload => firstWeather?.resolve(payload));
+    } finally {
+      firstWeather?.resolve(null);
+      firstWeather = null;
+    }
+  } });
+  function refreshWeather() {
+    // One preview promise per cold refresh; never persist a partially built file.
+    firstWeather ??= Promise.withResolvers();
+    const gate = firstWeather;
+    const complete = ensureDailySnapshot("weather").finally(() => {
+      if (firstWeather === gate) {
+        gate.resolve(null);
+        firstWeather = null;
+      }
+    });
+    return { preview: gate.promise, complete };
+  }
   if (warmWeather && refreshSnapshots) {
-    void ensureDailySnapshot("weather").catch(() => console.warn("Weather warmup failed"));
+    void refreshWeather().complete.catch(() => console.warn("Weather warmup failed"));
   }
   const handleRequest = async (req, res) => {
     setSecurityHeaders(res, req.headers.origin, /^\/map\.html(?:\?|$)/.test(req.url || ""));
@@ -86,7 +107,13 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
         return sendJson(res, existing, 200, method);
       }
       try {
-        if (refreshSnapshots) await ensureDailySnapshot(datasetKind);
+        if (refreshSnapshots && datasetKind === "weather" && requestUrl.searchParams.get("view") === "first") {
+          const { preview, complete } = refreshWeather();
+          const done = complete.catch(() => console.warn("Weather refresh failed"));
+          const early = await preview;
+          if (early?.forecastDate === koreaDateKey() && early.islands?.geumodo) return sendJson(res, early, 200, method);
+          await done;
+        } else if (refreshSnapshots) await ensureDailySnapshot(datasetKind);
       } catch (error) {
         console.error(`${datasetKind} refresh failed; serving the last snapshot:`, error?.message || error);
       }
@@ -164,7 +191,19 @@ function snapshotIsCurrent(kind, payload, today) {
     : payload?.forecastDate === today;
 }
 
-async function executeSnapshotRefresh(kind) {
+async function executeSnapshotRefresh(kind, onPreview) {
+  if (kind === "weather") {
+    return new Promise((resolve, reject) => {
+      const child = fork(path.join(ROOT, "refresh-tour-data.mjs"), ["--kind=weather"], {
+        cwd: ROOT, timeout: 180_000, execArgv: [], silent: true
+      });
+      child.stdout.resume();
+      child.stderr.resume();
+      child.on("message", onPreview);
+      child.once("error", reject);
+      child.once("exit", code => code === 0 ? resolve() : reject(new Error("Weather refresh failed")));
+    });
+  }
   await execFileAsync(process.execPath, [path.join(ROOT, "refresh-tour-data.mjs"), `--kind=${kind}`], {
     cwd: ROOT,
     timeout: 180_000,
