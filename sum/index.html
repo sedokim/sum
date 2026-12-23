@@ -10,8 +10,7 @@
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
     const initialRequests = new Map();
     if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
-      const focus = new URLSearchParams(location.search).get("island") || "geumodo";
-      for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json", "./api/islands?focus=" + encodeURIComponent(focus)]) {
+      for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
         const timeout = url.includes("islands") ? 55_000 : 190_000;
         initialRequests.set(url, fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) }).catch(() => null));
       }
@@ -881,7 +880,7 @@
     function renderDetail() {
       const island = selectedIsland();
       if (!island) return;
-      loadFocusedDetail(island);
+      if (document.body.dataset.view === "detail") loadFocusedDetail(island);
       els.detailImage.src = island.image || "";
       els.detailImage.alt = `${island.name} 풍경`;
       els.detailImage.classList.toggle("no-crop", hasNoDerivativesLicense(island));
@@ -906,11 +905,14 @@
       if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 2.25 } });
     }
 
+    let detailCooldown = 0;
     async function loadFocusedDetail(island) {
+      if (Date.now() < detailCooldown) return;
       if (island.detailAvailable || island.detailPending || Date.now() < (island.retryAt || 0)) return;
       island.detailPending = true;
       try {
         const result = await fetchIslandCatalogue(false, island.id);
+        if (result.warning === "tour_detail_rate_limited") detailCooldown = Date.now() + 300000;
         const detail = result.islands?.find(item => item.id === island.id);
         if (detail?.detailAvailable) Object.assign(island, detail);
         else island.retryAt = Date.now() + 300000;
@@ -1651,6 +1653,7 @@
     function showView(view, updateHistory = true, focus = true) {
       if (!viewNames[view]) view = "weather";
       document.body.dataset.view = view;
+      if (view === "detail" && selectedIsland()) renderDetail();
       document.getElementById("screenTitle").textContent = viewNames[view];
       document.querySelectorAll(".feature-menu [data-view-link], .quick-nav [data-view-link]").forEach((button) => {
         if (button.dataset.viewLink === view || (view === "detail" && button.dataset.viewLink === "tags")) button.setAttribute("aria-current", "page");

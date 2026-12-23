@@ -82,6 +82,22 @@ test("selected island uses only one detail call and shares live area lookup", as
   assert.equal(calls, 2);
 });
 
+test("quota cooldown blocks repeat details without blocking live area calls", async () => {
+  let areas = 0, details = 0;
+  const fetchImpl = async url => {
+    if (url.pathname.includes("areaBasedList2")) { areas++; return reply(areaItems); }
+    details++;
+    return { ok: false, status: 429 };
+  };
+  for (const focus of ["geumodo", "geumodo"]) {
+    const result = await getTourIslands({ fetchImpl, focus });
+    assert.equal(result.warning, "tour_detail_rate_limited");
+    assert.equal(result.islands.length, 1);
+  }
+  assert.equal(areas, 2);
+  assert.equal(details, 1);
+});
+
 test("overlapping requests share only the active fetch", async () => {
   let calls = 0;
   const fetchImpl = async () => { calls++; return reply([areaItems[0]]); };
