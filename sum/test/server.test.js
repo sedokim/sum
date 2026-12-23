@@ -110,6 +110,9 @@ test("application shell includes the proposal features and security headers", { 
     assert.match(html, /publicConfig\.endpoints\.islands/);
     assert.doesNotMatch(html, /publicConfig\.endpoints\.islandSnapshot/);
     assert.doesNotMatch(html, /const ISLANDS = \[/);
+    for (const id of ["guide", "shareGuide", "jumpTour", "jumpFerry", "alternative", "pickDates"]) {
+      assert.equal(html.split('id="' + id + '"').length, 2);
+    }
     assert.match(html, /id="planner"/);
     assert.match(html, /id="travelDate"/);
     assert.match(html, /id="stayResult"/);

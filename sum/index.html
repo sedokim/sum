@@ -444,6 +444,72 @@
       .weather-now-main { margin:10px 0; }
       .ferry-reserve { font-size:.8rem; }
     }
+    :root { --ink:#142c43; --sea:#154abe; --sea-dark:#123ea0; --sand:#faf9f5; --cream:white; --radius:6px; --shadow:none; --line:#d5d9dc; --muted:#536474; }
+    body { word-break:keep-all; font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+    .site-header { background:#faf9f5; color:var(--ink); border-bottom:1px solid var(--line); backdrop-filter:none; }
+    .nav { min-height:66px; }
+    .nav .brand,.nav .nav-note { color:var(--sea-dark); }
+    .nav .brand { font-size:24px; letter-spacing:-2px; }
+    .brand-mark { background:transparent; color:var(--sea); }
+    .nav .menu-toggle { background:none; color:var(--ink); border:1px solid #bcc7cf; border-radius:4px; }
+    .nav .menu-toggle[aria-expanded=true] { color:white; background:var(--sea); }
+    .section-kicker,.weather-map-head p { display:none }
+    .screen-heading { margin:20px 0 14px; align-items:center; }
+    .screen-heading h1 { font-size:clamp(22px,3vw,34px); letter-spacing:-.06em; }
+    .screen-island { display:flex; align-items:center; gap:12px; font-weight:700; }
+    .screen-island select { border-radius:3px; border-color:#9aaebf; }
+    #tourConnection { font-size:12px; margin:8px 0 14px; }
+    #guide { display:none; }
+    body[data-view=weather] #guide { display:block; }
+    .routebar { display:flex; gap:12px; justify-content:space-between; align-items:center; padding:0 0 15px; }
+    #pickDates { background:none; padding:0; gap:5px; }
+    #pickDates button,.routebar button { border-radius:3px; border:1px solid #bcc8d2; background:transparent; color:var(--ink); padding:0 16px; min-height:44px; font-weight:700; }
+    #pickDates button[aria-pressed=true],.routebar button:hover { background:var(--sea); border-color:var(--sea); color:white; }
+    .spread { display:grid; grid-template-columns:1.15fr 1fr; background:white; border-block:2px solid var(--ink); }
+    .coast { margin:0; position:relative; min-height:380px; background:#dce9ef; }
+    .coast img { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; }
+    .coast figcaption { position:absolute; left:0; bottom:0; background:#faf9f5; font-size:11px; padding:5px 10px; }
+    .ticket { padding:26px 32px; display:flex; flex-direction:column; justify-content:center; min-width:0; }
+    .folio { font:700 12px/1.4 monospace; color:var(--sea); letter-spacing:.095em; display:flex; justify-content:space-between; }
+    .ticket h2 { font-family:Batang,"AppleMyungjo",serif; font-size:clamp(40px,5vw,70px); line-height:1.1; margin:14px 0 18px; letter-spacing:-.07em; }
+    .ticket button,.ticket a { padding:12px 0; text-align:left; background:none; border:0; border-top:1px solid var(--line); display:grid; grid-template-columns:68px 1fr 18px; gap:8px; color:var(--ink); font-size:15px; line-height:1.5; text-decoration:none; }
+    .ticket button:hover,.ticket a:hover { color:var(--sea); background:#f3f7ff; }
+    .ticket button::after,.ticket a::after { content:"↗"; color:var(--sea); }
+    .ticket b { color:var(--sea-dark); font-size:14px; }
+    .ticket span { overflow-wrap:anywhere; }
+    .ticket #planLink { display:flex; justify-content:space-between; padding:13px 16px; margin-top:10px; color:white; background:var(--sea); font-weight:700; }
+    .ticket #planLink::after { content:"→"; color:white; }
+    #alternative { padding:12px; border:0; background:#ffedcd; color:#694008; text-align:left; width:100%; }
+    #alternative[hidden],.coast img[hidden] { display:none; }
+    body[data-view=weather] #picks { margin:32px 0; }
+    #pickList { gap:22px; }
+    .pick,.pick:hover { border:0; border-top:1px solid var(--ink); padding:12px 0; background:none; border-radius:0; box-shadow:none; }
+    .pick strong { font-size:22px; }
+    .pick b,.pick:first-child b { color:var(--sea); background:none; padding:0; }
+    .pick em { color:var(--sea); }
+    .weather-map-section,.detail,.planner,.utility-card,.island-card,.toolbar,.detail-copy,.actions>* { border-radius:4px; box-shadow:none; }
+    .weather-map-section,.planner,.detail,.detail-copy { background:#112f50; }
+    .weather-panel,.island-weather-map,.weather-metric,.calculator,.trip-calendar,.time-picker-card,.mobile-disclosure,.ferry-trip,.detail-facts>*,.photo,.filter,.action,.light-button,.weather-detail-button,.stamp,.island-card .card-button { border-radius:4px; box-shadow:none; }
+    .utility-card,.toolbar,.island-card { border:1px solid var(--line); }
+    .feature-menu { border-radius:6px; }
+    #shareFallback { width:100%; padding:10px; margin-bottom:10px; }
+    @media(max-width:800px) {
+      .spread { grid-template-columns:1fr; }
+      .coast { min-height:0; height:clamp(155px,45vw,270px); }
+      .ticket { padding:17px; }
+      .ticket h2 { margin:8px 0 13px; }
+      .ticket button,.ticket a { font-size:14px; grid-template-columns:55px 1fr 14px; padding:10px 0; }
+      .routebar { gap:6px; flex-wrap:wrap; padding-bottom:10px; }
+      #pickDates button,.routebar button { padding:0 9px; font-size:13px; }
+      .screen-island { font-size:0; gap:0; }
+      .screen-island select { width:112px; font-size:15px; }
+      .screen-heading { gap:6px; margin:10px 0; }
+      #tourConnection { margin:5px 0 10px; font-size:11px; }
+      #pickList { display:grid; grid-template-columns:1fr; gap:0; }
+      .pick { grid-template-columns:minmax(0,1fr) auto; }
+      .nav { min-height:54px; }
+      .nav .brand { font-size:20px; }
+    }
   </style>
 </head>
 <body data-view="weather">
@@ -453,13 +519,13 @@
       <a class="brand" href="#islandWeather" data-view-link="weather" aria-label="섬으로 처음으로"><span class="brand-mark"><i data-lucide="waves"></i></span>섬으로</a>
       <nav class="feature-menu" id="featureMenu" aria-label="기능 메뉴" hidden>
         <span class="menu-caption">무엇을 해볼까요?</span>
-        <button type="button" data-view-link="weather">☀ <span>섬 날씨<small>섬별 기상과 예보</small></span></button>
-        <button type="button" data-view-link="planner">◷ <span>여행 계산<small>날짜와 체류시간</small></span></button>
-        <button type="button" data-view-link="tags">⌗ <span>섬 태그<small>나에게 맞는 섬 찾기</small></span></button>
-        <button type="button" data-view-link="season">✧ <span>시즌·스탬프<small>추천 계절과 여행 기록</small></span></button>
-        <button type="button" data-view-link="map" id="openMapNav">◎ <span>상세 지도<small>주변 숙박·편의시설</small></span></button>
+        <button type="button" data-view-link="weather">01 <span>여행 안내<small>섬 날씨 · 교통 · 볼거리</small></span></button>
+        <button type="button" data-view-link="planner">02 <span>여행 계산<small>날짜와 체류시간</small></span></button>
+        <button type="button" data-view-link="tags">03 <span>섬 찾기<small>테마와 교통편으로 비교</small></span></button>
+        <button type="button" data-view-link="season">04 <span>시즌·스탬프<small>추천 계절과 여행 기록</small></span></button>
+        <button type="button" data-view-link="map" id="openMapNav">05 <span>주변 지도<small>숙박·편의시설 검색</small></span></button>
       </nav>
-      <span class="nav-note">여수 섬 여행 큐레이션</span>
+      <span class="nav-note">여수시 · 섬 여행 안내소</span>
     </div>
   </header>
 
@@ -469,8 +535,25 @@
     <p id="tourConnection" role="status" aria-live="polite">섬 관광정보를 불러오는 중입니다.</p>
     <button type="button" class="action button" id="retryTour" hidden>관광정보 다시 불러오기</button>
 
+    <section id="guide" aria-label="섬 여행 안내">
+      <div class="routebar"><div id="pickDates" role="group" aria-label="여행 날짜"></div><button type="button" id="shareGuide">링크 복사 ↗</button></div>
+      <input id="shareFallback" hidden readonly aria-label="여행 링크">
+      <div class="spread">
+        <figure class="coast"><img id="coastPhoto" hidden referrerpolicy="no-referrer" alt=""><figcaption id="photoSource">여수 섬 여행</figcaption></figure>
+        <div class="ticket">
+          <div class="folio">YEOSU / ISLANDS <span id="guideDay"></span></div>
+          <h2 id="guideName">여수의 섬</h2>
+          <a href="#islandWeatherMap" id="jumpWeather"><b>날씨</b><span id="guideWeather">예보 확인 중</span></a>
+          <button type="button" id="jumpFerry"><b>교통</b><span id="guideFerry">운항정보 확인 중</span></button>
+          <button type="button" id="jumpTour"><b>볼거리</b><span id="guideTour">관광정보 확인 중</span></button>
+          <button type="button" data-view-link="map"><b>주변</b><span>숙박 · 편의점 · 화장실 찾기</span></button>
+          <button type="button" id="planLink" data-view-link="planner">당일 여행 시간 계산</button>
+        </div>
+      </div>
+      <button type="button" id="alternative" hidden></button>
+    </section>
     <section id="picks" aria-labelledby="pickTitle">
-      <div class="pick-head"><h2 id="pickTitle">오늘의 추천 섬</h2><div id="pickDates" role="group" aria-label="여행 날짜"></div></div>
+      <div class="pick-head"><h2 id="pickTitle">오늘의 추천 섬</h2></div>
       <div id="pickList"></div>
       <p id="pickHint" role="status">날씨와 교통 정보를 확인하고 있습니다.</p>
     </section>
@@ -657,6 +740,9 @@
       if (state.operationFilter === "attention" && !["blocked", "unknown", "partial"].includes(availability.level)) return false;
       return true;
     }).sort((left, right) => recommendationScore(right, state.companion, state.walking) - recommendationScore(left, state.companion, state.walking));
+    const shared = new URLSearchParams(location.search);
+    state.selectedId = shared.get("island") || "";
+    if (state.availableTravelDates.includes(shared.get("day"))) state.travelDate = shared.get("day");
     els.travelDate.value = state.travelDate;
     els.travelDate.min = koreaInputDate();
     els.travelDate.max = koreaInputDate(2);
@@ -837,8 +923,69 @@
       renderWeatherMap();
     }
 
+    const byId = id => document.getElementById(id);
+    function renderGuide(date, today) {
+      const island = selectedIsland();
+      byId("guideDay").textContent = state.travelDate.replaceAll("-", ".");
+      if (byId("shareFallback").dataset.trip !== state.selectedId + state.travelDate) byId("shareFallback").hidden = true;
+      byId("shareGuide").disabled = !island;
+      if (!island) return;
+      byId("guideName").textContent = island.name;
+      const photo = byId("coastPhoto");
+      if (photo.dataset.island !== island.id || photo.getAttribute("src") !== island.image) {
+        photo.dataset.island = island.id;
+        photo.hidden = !island.image;
+        photo.style.objectFit = hasNoDerivativesLicense(island) ? "contain" : "cover";
+        photo.alt = island.name + " 관광 사진";
+        photo.onerror = () => { photo.hidden = true; byId("photoSource").textContent = "사진 미제공"; };
+        if (island.image) photo.src = island.image;
+        byId("photoSource").textContent = island.image ? "© 한국관광공사 · " + island.license : "사진 미제공";
+      }
+      const hours = state.weatherData?.islands?.[island.id]?.hourly?.filter(p => p.date === date) || [];
+      const point = weatherPointForDate(hours,date);
+      byId("guideWeather").textContent = point ? [point.time, point.condition, Number.isFinite(point.temperature) ? point.temperature+"°C" : "", Number.isFinite(point.rainChance) ? "강수 "+point.rainChance+"%" : ""].filter(Boolean).join(" · ") : state.weatherData ? "예보 미제공" : "예보 확인 중";
+      const record = state.ferryData?.islands?.[island.id];
+      const access = ferryAvailability(record,date);
+      const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
+      byId("guideFerry").textContent = !state.ferryData ? "운항정보 확인 중" : access.level === "road" ? "배 없이 방문 가능 · 육로 또는 도보" :
+        upcoming ? [access.level === "partial" ? "일부 운항" : "출항 예보",upcoming.departure,upcoming.time].join(" · ") : access.label + " · 배편 확인";
+      const places = island.relatedItems.filter(x => ["12","28","14"].includes(x.contentTypeId) && x.title !== island.name);
+      byId("guideTour").textContent = places.slice(0,2).map(x=>x.title).join(" · ") || island.name + " 관광정보";
+      const alt = byId("alternative");
+      const other = islandPicks(ISLANDS.filter(i=>i.id!==island.id && state.ferryData?.islands?.[i.id]?.ferryRequired === false),state.weatherData,state.ferryData,date,today,koreaHour())[0];
+      alt.hidden = !(other && state.ferryData && !upcoming && access.level !== "road");
+      if (!alt.hidden) {
+        alt.textContent = "남은 정상 출항 예보를 확인할 수 없어요. 배 없이 가는 "+other.island.name+" 살펴보기 →";
+        alt.onclick = () => { state.selectedId = other.island.id; renderDetail(); };
+      }
+    }
+    byId("shareGuide").onclick = async () => {
+      const url = new URL(location.pathname,location.origin);
+      url.searchParams.set("island",state.selectedId);
+      url.searchParams.set("day",state.travelDate);
+      try { await navigator.clipboard.writeText(url.href); showToast("섬과 날짜가 담긴 링크를 복사했습니다."); }
+      catch { const field = byId("shareFallback"); field.dataset.trip=state.selectedId+state.travelDate; field.hidden=false; field.value=url.href; field.select(); }
+    };
+    for (const [id,selector] of [["jumpTour",".official-feed"],["jumpFerry",".ferry-feed"]]) {
+      byId(id).onclick = () => {
+        if (!selectedIsland()) return showToast("섬 정보를 확인하고 있습니다.");
+        showView("detail");
+        const section = document.querySelector(selector);
+        section.open = true;
+        section.querySelector("summary").focus({preventScroll:true});
+        window.scrollTo({top:section.getBoundingClientRect().top + window.scrollY - 85,behavior:"instant"});
+      };
+    }
+    byId("jumpWeather").onclick = event => {
+      event.preventDefault();
+      window.scrollTo({top:byId("islandWeather").getBoundingClientRect().top + window.scrollY - 80,behavior:"instant"});
+    };
+    byId("pickDates").onclick = event => {
+      if (event.target.dataset.day) selectTravelDate(event.target.dataset.day);
+    };
     function renderPicks() {
       const date = selectedDateKey(), today = koreaDateKey();
+      renderGuide(date,today);
       const list = document.getElementById("pickList");
       const hint = document.getElementById("pickHint");
       document.getElementById("pickTitle").textContent = date === today ? "오늘의 추천 섬" : formatApiDate(date) + " 추천 섬";
@@ -846,7 +993,7 @@
         `<button type="button" data-day="${d}" aria-pressed="${d === state.travelDate}">${d === koreaInputDate() ? "오늘" : d.slice(5).replace("-", ".")}</button>`).join("");
       const picks = islandPicks(ISLANDS, state.weatherData, state.ferryData, date, today, koreaHour());
       list.innerHTML = picks.map(({island, road, rain, wind, from, to}) =>
-        `<button type="button" class="pick" data-pick="${escapeHtml(island.id)}"><strong>${escapeHtml(island.name)}</strong><b>${road ? "육로·도보" : "정상 예보 있음"}</b><span>최대 강수확률 ${rain}% · 풍속 ${wind}m/s</span><small>${from}–${to} 예보</small><em>상세 보기 →</em></button>`).join("");
+        `<button type="button" class="pick" data-pick="${escapeHtml(island.id)}"><strong>${escapeHtml(island.name)}</strong><b>${road ? "육로·도보" : "정상 예보 있음"}</b><span>최대 강수확률 ${rain}% · 풍속 ${wind}m/s</span><small>${from}–${to} 예보</small><em>여행 안내 보기 →</em></button>`).join("");
       hint.textContent = picks.length ? "강수확률과 풍속이 낮은 순입니다. 배편은 출발 전 선사에 확인하세요."
         : !state.ferryData || !state.weatherData || !state.tourData ? "날씨와 교통 정보를 확인하고 있습니다."
         : date === today && koreaHour() >= 18 ? "오늘 낮 예보가 끝났습니다. 다른 날짜를 선택해 보세요."
@@ -854,11 +1001,12 @@
     }
     document.getElementById("picks").addEventListener("click", event => {
       const button = event.target.closest("button");
-      if (button?.dataset.day) selectTravelDate(button.dataset.day);
       if (button?.dataset.pick) {
         state.selectedId = button.dataset.pick;
         renderDetail();
-        showView("detail");
+        window.scrollTo({top:0, behavior:"instant"});
+        byId("guideName").setAttribute("tabindex","-1");
+        byId("guideName").focus({preventScroll:true});
       }
     });
     renderPicks();
@@ -1356,7 +1504,7 @@
     }
 
 
-    const viewNames = { weather: "섬 날씨", planner: "여행 계산", tags: "섬 태그", season: "시즌·스탬프", map: "상세 지도", detail: "섬 상세" };
+    const viewNames = { weather: "여수 섬 여행", planner: "여행 계산", tags: "섬 찾기", season: "시즌·스탬프", map: "주변 지도", detail: "섬 상세" };
     const viewHashes = { weather: "islandWeather", planner: "planner", tags: "browse-title", season: "season", map: "map", detail: "detail" };
     function closeFeatureMenu(restoreFocus = false) {
       document.getElementById("featureMenu").hidden = true;
@@ -1391,6 +1539,7 @@
       if (focus) document.getElementById("screenTitle").focus({ preventScroll: true });
     }
     function initScreenNavigation() {
+      if (shared.has("day") && !state.availableTravelDates.includes(shared.get("day"))) showToast("공유 날짜가 예보 범위를 벗어나 오늘 기준으로 표시합니다.");
       const toggle = document.getElementById("menuToggle");
       const menu = document.getElementById("featureMenu");
       toggle.addEventListener("click", () => {
@@ -1407,6 +1556,7 @@
       window.addEventListener("popstate", fromHash);
       window.addEventListener("hashchange", fromHash);
       document.getElementById("screenIsland").addEventListener("change", (event) => {
+        byId("shareFallback").hidden = true;
         state.selectedId = event.target.value;
         state.lastAutoTimeSignature = "";
         renderDetail();
