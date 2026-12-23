@@ -157,6 +157,27 @@ test("refresh locks and failure cooldowns are independent for weather and ferry"
   assert.deepEqual(calls, ["ferry", "weather"]);
 });
 
+test("today's usable weather is sent during a slow warmup without duplicate refreshes", async () => {
+  const forecastDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date()).replaceAll("-", "");
+  const snapshot = { forecastDate, partial: true, islands: { geumodo: { hourly: [{}] } } };
+  let calls = 0, release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const server = createServer({
+    warmWeather: true,
+    readSnapshot: async () => snapshot,
+    runSnapshotRefresh: async () => { calls++; await waiting; }
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/data/weather-api.json`, { signal: AbortSignal.timeout(1500) });
+    assert.deepEqual(await response.json(), snapshot);
+    assert.equal(calls, 1);
+  } finally {
+    release();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test("HTTP weather endpoint does not wait for a pending ferry refresh", async () => {
   const snapshots = {};
   let releaseFerry;

@@ -2,6 +2,25 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <link rel="modulepreload" href="./public-config.js">
+  <link rel="modulepreload" href="./date-utils.js">
+  <link rel="modulepreload" href="./trip-utils.js">
+  <link rel="preload" as="script" href="./kakao-map-config.js">
+  <script>
+    // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
+    const initialRequests = new Map();
+    if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
+      for (const url of ["./api/islands?view=basic", "./data/weather-api.json", "./data/ferry-api.json"]) {
+        const timeout = url.includes("islands") ? 55_000 : 190_000;
+        initialRequests.set(url, fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) }).catch(() => null));
+      }
+    }
+    function takeInitialRequest(url) {
+      const pending = initialRequests.get(url);
+      initialRequests.delete(url);
+      return pending;
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="여수 섬 여행을 위한 큐레이션 가이드. 출발 전 공식 여객선 운항 정보와 기상을 확인하세요.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e9a23b'/%3E%3Cpath d='M12 24c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4M12 36c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4' fill='none' stroke='%230a1b26' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -946,7 +965,8 @@
       let rateLimited = false;
       for (const endpoint of endpointCandidates(publicConfig.endpoints.islands)) {
         try {
-          const response = await fetch(endpoint + (basic ? "?view=basic" : ""), { cache: "no-store", signal: AbortSignal.timeout(55_000) });
+          const url = endpoint + (basic ? "?view=basic" : "");
+          const response = await (takeInitialRequest(url) || fetch(url, { cache: "no-store", signal: AbortSignal.timeout(55_000) }));
           if (response.ok) return await response.json();
           if (response.status === 429) { rateLimited = true; break; }
         } catch {}
@@ -967,7 +987,7 @@
       let lastError;
       for (const candidate of endpointCandidates(endpoint)) {
         try {
-          const response = await fetch(candidate, { cache: "no-store", signal: AbortSignal.timeout(190_000) });
+          const response = await (takeInitialRequest(candidate) || fetch(candidate, { cache: "no-store", signal: AbortSignal.timeout(190_000) }));
           if (response.ok) return await response.json();
           lastError = new Error(`HTTP ${response.status}`);
         } catch (error) { lastError = error; }

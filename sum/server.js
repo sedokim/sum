@@ -19,8 +19,11 @@ const execFileAsync = promisify(execFile);
  * Kakao Maps JavaScript key configuration is intentionally public because
  * browser map keys must be domain-restricted in Kakao Developers.
  */
-export function createServer({ readSnapshot = createSnapshotReader(), refreshSnapshots = true, islandLoader = getTourIslands, runSnapshotRefresh = executeSnapshotRefresh } = {}) {
+export function createServer({ readSnapshot = createSnapshotReader(), refreshSnapshots = true, islandLoader = getTourIslands, runSnapshotRefresh = executeSnapshotRefresh, warmWeather = false } = {}) {
   const ensureDailySnapshot = createDailySnapshotRefresher({ readSnapshot, runRefresh: runSnapshotRefresh });
+  if (warmWeather && refreshSnapshots) {
+    void ensureDailySnapshot("weather").catch(() => console.warn("Weather warmup failed"));
+  }
   const handleRequest = async (req, res) => {
     setSecurityHeaders(res, req.headers.origin, /^\/map\.html(?:\?|$)/.test(req.url || ""));
     const method = req.method || "GET";
@@ -75,6 +78,13 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
       ["/data/weather-api.json", "weather"]
     ]).get(requestUrl.pathname);
     if (datasetKind) {
+      const existing = datasetKind === "weather" ? await readSnapshot(datasetKind) : null;
+      if (datasetKind === "weather" && existing?.forecastDate === koreaDateKey() && Object.keys(existing.islands || {}).length) {
+        if (refreshSnapshots && existing.partial) {
+          void ensureDailySnapshot("weather").catch(() => console.warn("Weather retry failed"));
+        }
+        return sendJson(res, existing, 200, method);
+      }
       try {
         if (refreshSnapshots) await ensureDailySnapshot(datasetKind);
       } catch (error) {
@@ -202,6 +212,6 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  const server = createServer();
+  const server = createServer({ warmWeather: true });
   server.listen(PORT, HOST, () => console.log(`Seomuro: http://${HOST}:${PORT}`));
 }

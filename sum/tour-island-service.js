@@ -20,16 +20,25 @@ async function loadTourIslands(fetchImpl, basic) {
   const env = await loadApiEnv();
   const request = (url) => fetchJson(url, fetchImpl);
   const areaItems = [];
-  for (let pageNo = 1; ; pageNo += 1) {
+  async function getPage(pageNo) {
     // Yeosu records now use legal district codes. Legacy area filters omit most islands.
     const areaPayload = await request(buildApiUrl("tourApi", "areaBased", {
       numOfRows: 300, pageNo, areaCode: null, sigunguCode: null,
       lDongRegnCd: "12", lDongSignguCd: "130"
     }, env));
-    const body = areaPayload.response.body;
-    areaItems.push(...asArray(body?.items?.item));
-    if (areaItems.length >= Number(body?.totalCount || 0) || !asArray(body?.items?.item).length) break;
-    if (pageNo >= 30) throw new Error("TourAPI pagination limit exceeded");
+    return areaPayload.response.body;
+  }
+  const first = await getPage(1);
+  areaItems.push(...asArray(first?.items?.item));
+  const total = Number(first?.totalCount || 0);
+  // Respect the provider's actual page size and preserve ordering across concurrent requests.
+  for (let page = 2; areaItems.length && areaItems.length < total;) {
+    if (page > 30) throw new Error("TourAPI pagination limit exceeded");
+    const count = Math.min(3, 31 - page, Math.ceil((total - areaItems.length) / asArray(first.items.item).length));
+    const batch = await Promise.all(Array.from({length: count}, (_, i) => getPage(page + i)));
+    for (const body of batch) areaItems.push(...asArray(body?.items?.item));
+    if (batch.some(body => !asArray(body?.items?.item).length)) break;
+    page += count;
   }
   const seededMatches = Object.entries(apiConfig.islands).flatMap(([id, seed]) => {
     const related = areaItems.filter((item) => seed.aliases.some((alias) => includesText(item.title, alias) || includesText(item.addr1, alias)));
