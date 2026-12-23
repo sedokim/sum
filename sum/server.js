@@ -85,6 +85,7 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
     }
 
     const publicFiles = new Map([
+      ["/seomuro.png", { file: "seomuro.png", type: "image/png" }],
       ["/", { file: "index.html", type: "text/html; charset=utf-8" }],
       ["/index.html", { file: "index.html", type: "text/html; charset=utf-8" }],
       ["/map.html", { file: "map.html", type: "text/html; charset=utf-8" }],

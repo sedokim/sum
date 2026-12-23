@@ -159,6 +159,7 @@ test("saved TourAPI catalogue excludes non-tourism island matches and unsafe ima
 test("browser runtime dependencies and the nearby map are public", { concurrency: false }, async () => {
   await withServer(async (baseUrl) => {
     for (const [pathname, contentType] of [
+      ["/seomuro.png", /image\/png/],
       ["/public-config.js", /text\/javascript/],
       ["/date-utils.js", /text\/javascript/],
       ["/trip-utils.js", /text\/javascript/],

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="여수 섬 여행을 위한 큐레이션 가이드. 출발 전 공식 여객선 운항 정보와 기상을 확인하세요.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e9a23b'/%3E%3Cpath d='M12 24c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4M12 36c6 0 6 4 12 4s6-4 12-4 6 4 12 4 6-4 12-4' fill='none' stroke='%230a1b26' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="./seomuro.png">
   <title>여수 섬 큐레이션 | 섬으로</title>
   <link rel="preconnect" href="https://dapi.kakao.com">
   <script async src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
@@ -588,13 +589,56 @@
       #alternative { font-size:13px; }
     }
     @media(max-width:360px) { #pickDates button { padding:0 8px; } .pick,.pick:hover,.pick:focus-visible { grid-template-columns:62px 1fr auto; gap:5px; } }
+    .brand img { width:43px; height:36px; border-radius:13px; }
+    .nav .brand { gap:9px; color:var(--ink); }
+    .nav .menu-toggle { min-width:44px; }
+    .screen-heading { display:grid; grid-template-columns:1fr auto; gap:14px; }
+    .screen-heading .routebar { display:none; }
+    body[data-view=weather] .screen-heading { grid-template-columns:1fr auto auto; margin:22px 0 18px; }
+    body[data-view=weather] .routebar { display:flex; padding:0; gap:22px; }
+    .screen-island select { border-color:#a8bfc3; min-width:164px; font-weight:700; }
+    .ticket { padding:24px 32px; }
+    .ticket-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 16px; }
+    .ticket-heading h2 { margin:0; font-size:36px; }
+    .ticket-heading .folio { display:grid; justify-items:end; font-size:13px; gap:3px; }
+    .ticket button,.ticket a { grid-template-columns:86px 1fr 14px; align-items:center; min-height:54px; padding:12px 0; }
+    .ticket b { display:flex; align-items:center; gap:7px; }
+    .ticket b svg { width:17px; height:17px; }
+    .spread { grid-template-columns:1.05fr 1fr; border-radius:16px; }
+    .coast { min-height:350px; }
+    #tourConnection { color:var(--muted); font-size:12px; margin:10px 0; }
+    body[data-view=weather] #picks { margin:24px 0; }
+    .pick-head h2 { font-size:22px; }
+    .pick-head button { background:none; color:var(--sea-dark); border:0; min-height:44px; font-size:14px; font-weight:700; }
+    #pickList { margin-top:6px; }
+    @media(max-width:950px) {
+      body[data-view=weather] .screen-heading { grid-template-columns:1fr auto; gap:10px; margin:8px 0 12px; }
+      .screen-heading .routebar { grid-column:1/-1; }
+      .screen-island select { min-width:118px; }
+    }
+    @media(max-width:850px) {
+      .spread { grid-template-columns:1fr; }
+      .coast { min-height:0; height:clamp(148px,43vw,270px); }
+      .ticket { padding:14px 16px 16px; }
+      .ticket-heading h2 { font-size:28px; }
+      .ticket-heading { margin-bottom:10px; }
+      .ticket-heading .folio { font-size:12px; gap:1px; }
+      .ticket button,.ticket a { min-height:46px; padding:10px 0; grid-template-columns:80px minmax(0,1fr) 10px; }
+      .ticket b { font-size:13px; gap:5px; }
+      .ticket b svg { width:15px; height:15px; }
+      body[data-view=weather] .routebar { gap:4px; }
+      #pickDates button { min-height:44px; }
+      .pick-head h2 { font-size:18px; }
+      body[data-view=weather] #picks { margin-top:12px; }
+      .brand img { width:39px; height:33px; }
+    }
   </style>
 </head>
 <body data-view="weather">
   <header class="site-header">
     <div class="shell nav">
       <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="featureMenu"><span aria-hidden="true">☰</span> MENU</button>
-      <a class="brand" href="#islandWeather" data-view-link="weather" aria-label="섬으로 처음으로"><span class="brand-mark"><i data-lucide="waves"></i></span>섬으로</a>
+      <a class="brand" href="#islandWeather" data-view-link="weather" aria-label="섬으로 처음으로"><img src="./seomuro.png" alt="" width="43" height="36">섬으로</a>
       <nav class="feature-menu" id="featureMenu" aria-label="기능 메뉴" hidden>
         <span class="menu-caption">무엇을 해볼까요?</span>
         <button type="button" data-view-link="weather">01 <span>여행 안내<small>섬 날씨 · 교통 · 볼거리</small></span></button>
@@ -615,31 +659,35 @@
 
 
   <main class="shell">
-    <div class="screen-heading"><div><span class="section-kicker">YEOSU ISLAND GUIDE</span><h1 id="screenTitle" tabindex="-1">섬 날씨</h1></div><label class="screen-island">여행할 섬<select id="screenIsland" disabled><option>섬 정보 불러오는 중</option></select></label></div>
-    <p id="tourConnection" role="status" aria-live="polite">섬 관광정보를 불러오는 중입니다.</p>
+    <div class="screen-heading">
+      <h1 id="screenTitle" tabindex="-1">여수 섬 여행</h1>
+      <label class="screen-island">여행할 섬<select id="screenIsland" disabled><option>섬 조회 중</option></select></label>
+      <div class="routebar"><div id="pickDates" role="group" aria-label="여행 날짜"></div><button type="button" id="shareGuide"><i data-lucide="link" width="16" height="16"></i>링크 복사</button></div>
+    </div>
     <button type="button" class="action button" id="retryTour" hidden>관광정보 다시 불러오기</button>
 
     <section id="guide" aria-label="섬 여행 안내">
-      <div class="routebar"><div id="pickDates" role="group" aria-label="여행 날짜"></div><button type="button" id="shareGuide"><i data-lucide="link" width="16" height="16"></i>링크 복사</button></div>
       <input id="shareFallback" hidden readonly aria-label="여행 링크">
       <div class="spread">
         <figure class="coast"><img id="coastPhoto" hidden referrerpolicy="no-referrer" alt=""><figcaption id="photoSource">여수 섬 여행</figcaption>
           <button id="prevIsland" aria-label="이전 섬" disabled>‹</button><button id="nextIsland" aria-label="다음 섬" disabled>›</button>
         </figure>
         <div class="ticket">
-          <div class="folio"><span id="islandPosition"></span><span id="guideDay"></span></div>
-          <h2 id="guideName">여수의 섬</h2>
-          <a href="#islandWeatherMap" id="jumpWeather"><b>날씨</b><span id="guideWeather">예보 확인 중</span></a>
-          <button type="button" id="jumpFerry"><b>교통</b><span id="guideFerry">운항정보 확인 중</span></button>
-          <button type="button" id="jumpTour"><b>인근 명소</b><span id="guideTour">관광정보 확인 중</span></button>
-          <button type="button" data-view-link="map"><b>주변</b><span>숙박 · 편의점 · 화장실 찾기</span></button>
+          <div class="ticket-heading"><h2 id="guideName">여수의 섬</h2>
+            <div class="folio"><span id="guideDay"></span><span id="islandPosition"></span></div>
+          </div>
+          <a href="#islandWeatherMap" id="jumpWeather"><b><i data-lucide="cloud-sun"></i>날씨</b><span id="guideWeather">예보 확인 중</span></a>
+          <button type="button" id="jumpFerry"><b><i data-lucide="ship"></i>교통</b><span id="guideFerry">운항정보 확인 중</span></button>
+          <button type="button" id="jumpTour"><b><i data-lucide="camera"></i>인근 명소</b><span id="guideTour">관광정보 확인 중</span></button>
+          <button type="button" data-view-link="map"><b><i data-lucide="map-pin"></i>주변 시설</b><span>숙박 · 편의점 · 화장실</span></button>
           <button type="button" id="planLink" data-view-link="planner">당일 여행 시간 계산</button>
         </div>
       </div>
       <button type="button" id="alternative" hidden></button>
     </section>
+    <p id="tourConnection" role="status" aria-live="polite">섬 관광정보를 불러오는 중입니다.</p>
     <section id="picks" aria-labelledby="pickTitle">
-      <div class="pick-head"><h2 id="pickTitle">오늘의 추천 섬</h2></div>
+      <div class="pick-head"><h2 id="pickTitle">오늘의 추천 섬</h2><button type="button" data-view-link="tags">전체 섬 보기 →</button></div>
       <div id="pickList"></div>
       <p id="pickHint" role="status">날씨와 교통 정보를 확인하고 있습니다.</p>
     </section>
