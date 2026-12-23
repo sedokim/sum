@@ -1436,8 +1436,12 @@
       const sailing = Number(els.sailingMinutes.value);
       let arrival = arrivalHour * 60 + arrivalMinute;
       let departure = returnHour * 60 + returnMinute;
-      if (!Number.isFinite(arrival) || !Number.isFinite(departure)) return;
-      if (departure < arrival) departure += 24 * 60;
+      if (!Number.isFinite(arrival) || !Number.isFinite(departure) || departure <= arrival) {
+        els.stayResult.classList.add("caution");
+        els.stayTime.textContent = "시간 확인";
+        els.stayMessage.textContent = "당일 여행 기준으로 가는 배와 돌아오는 배의 출항시각을 순서대로 입력하세요.";
+        return;
+      }
       const usable = departure - arrival - buffer - sailing;
       els.bufferText.textContent = `${buffer}분`;
       els.stayResult.classList.toggle("caution", usable < 120);
