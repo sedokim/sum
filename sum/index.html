@@ -1040,13 +1040,30 @@
         byId("screenIsland").dispatchEvent(new Event("change"));
       };
     }
+    // A weather station label is enough to show the forecast while TourAPI is still loading.
+    function initialStation() {
+      if (state.selectedId && state.selectedId !== "geumodo") return null;
+      if (state.weatherData?.forecastDate !== koreaDateKey() || !state.weatherData.islands?.geumodo) return null;
+      return { id: "geumodo", name: "금오도" };
+    }
+
+    function renderForecastLine(island, date) {
+      const hours = state.weatherData?.islands?.[island.id]?.hourly?.filter(p => p.date === date) || [];
+      const point = weatherPointForDate(hours,date);
+      byId("guideWeather").textContent = point ? [point.time, point.condition, Number.isFinite(point.temperature) ? point.temperature+"°C" : "", Number.isFinite(point.rainChance) ? "강수 "+point.rainChance+"%" : ""].filter(Boolean).join(" · ") : state.weatherData && !state.weatherData.preview ? "예보 미제공" : "예보 확인 중";
+    }
+
     function renderGuide(date, today) {
       const island = selectedIsland();
       byId("guideDay").textContent = state.travelDate.replaceAll("-", ".");
       if (byId("shareFallback").dataset.trip !== state.selectedId + state.travelDate) byId("shareFallback").hidden = true;
       byId("shareGuide").disabled = !island;
+      const station = island || initialStation();
+      if (station) {
+        byId("guideName").textContent = station.name;
+        renderForecastLine(station, date);
+      }
       if (!island) return;
-      byId("guideName").textContent = island.name;
       byId("islandPosition").textContent = "여수 · " + (ISLANDS.indexOf(island)+1) + " / " + ISLANDS.length;
       byId("prevIsland").disabled = byId("nextIsland").disabled = ISLANDS.length < 2;
       const photo = byId("coastPhoto");
@@ -1059,9 +1076,6 @@
         if (island.image) photo.src = island.image;
         byId("photoSource").textContent = island.image ? "© 한국관광공사 · " + island.license : "사진 미제공";
       }
-      const hours = state.weatherData?.islands?.[island.id]?.hourly?.filter(p => p.date === date) || [];
-      const point = weatherPointForDate(hours,date);
-      byId("guideWeather").textContent = point ? [point.time, point.condition, Number.isFinite(point.temperature) ? point.temperature+"°C" : "", Number.isFinite(point.rainChance) ? "강수 "+point.rainChance+"%" : ""].filter(Boolean).join(" · ") : state.weatherData && !state.weatherData.preview ? "예보 미제공" : "예보 확인 중";
       const record = state.ferryData?.islands?.[island.id];
       const access = ferryAvailability(record,date);
       const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
@@ -1111,7 +1125,7 @@
     renderTravelGuide();
     function renderWeatherMap() {
       renderTravelGuide();
-      const island = selectedIsland();
+      const island = selectedIsland() || initialStation();
       if (!island) return;
       const weatherRecord = state.weatherData?.islands?.[island.id];
       const selectedDate = selectedDateKey();
@@ -1162,7 +1176,9 @@
       const currentIndex = hourly.indexOf(current);
       const hourlyStrip = els.weatherPanel.querySelector(".hourly-weather");
       if (hourlyStrip && currentIndex > 2) hourlyStrip.scrollLeft = (currentIndex - 2) * 68;
-      document.getElementById("weatherDetailButton")?.addEventListener("click", () => showView("detail"));
+      const detailButton = document.getElementById("weatherDetailButton");
+      detailButton.disabled = !selectedIsland();
+      detailButton.addEventListener("click", () => showView("detail"));
     }
 
     function weatherPointForDate(hourly, date) {

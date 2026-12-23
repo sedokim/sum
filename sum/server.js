@@ -142,7 +142,8 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
       if (error || !stats.isFile()) return sendText(res, "Not found", 404, method);
       res.writeHead(200, {
         "Content-Type": publicFile.type,
-        "Cache-Control": "no-store"
+        "Cache-Control": ["/trip-utils.js", "/date-utils.js", "/public-config.js"].includes(requestUrl.pathname)
+          ? "private, max-age=300" : "no-store"
       });
       if (method === "HEAD") return res.end();
       const stream = fs.createReadStream(filePath);
