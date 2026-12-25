@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json ./
 COPY server.js tour-island-service.js api-config.js api-env.js public-config.js date-utils.js trip-utils.js ./
 COPY index.html map.html kakao-map-config.js seomuro.png ./
-COPY service-info.html ./
+COPY service-info.html shell-worker.js ./
 COPY refresh-tour-data.mjs ./
 COPY snapshot-files.js ./
 COPY submission-check.mjs ./

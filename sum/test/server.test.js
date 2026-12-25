@@ -156,6 +156,17 @@ test("saved TourAPI catalogue excludes non-tourism island matches and unsafe ima
   }
 });
 
+test("startup readiness and static worker do not trigger provider calls", async () => {
+  await withServer(async baseUrl => {
+    assert.equal(await (await fetch(baseUrl+"/ready")).text(),"ready");
+    const response = await fetch(baseUrl+"/shell-worker.js");
+    assert.match(response.headers.get("content-type"),/javascript/);
+    const worker = await response.text();
+    assert.match(worker,/^const version = /);
+    assert.doesNotMatch(worker,/\/data\/|\/api\//);
+  });
+});
+
 test("browser runtime dependencies and the nearby map are public", { concurrency: false }, async () => {
   await withServer(async (baseUrl) => {
     for (const [pathname, contentType] of [

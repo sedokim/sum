@@ -69,6 +69,15 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
       return sendText(res, "Bad request", 400, method);
     }
 
+    if (requestUrl.pathname === "/ready") {
+      return sendText(res, "ready", 200, method);
+    }
+    if (requestUrl.pathname === "/shell-worker.js") {
+      const version = process.env.RENDER_GIT_COMMIT || "local-v1";
+      const worker = await fs.promises.readFile(path.join(ROOT, "shell-worker.js"), "utf8");
+      res.writeHead(200, { "Content-Type":"text/javascript; charset=utf-8", "Cache-Control":"no-store" });
+      return res.end(method === "HEAD" ? undefined : "const version = " + JSON.stringify(version) + ";\n" + worker);
+    }
     if (requestUrl.pathname === "/api/health") {
       const today = koreaDateKey();
       const [ferry, weather] = await Promise.all([readSnapshot("ferry"), readSnapshot("weather")]);

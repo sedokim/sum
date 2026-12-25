@@ -9,10 +9,31 @@
   <script>
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
     const initialRequests = new Map();
+    const cachedShell = location.hostname === "sum-s6b3.onrender.com" && !!navigator.serviceWorker?.controller;
+    async function waitForServer() {
+      const deadline = Date.now() + 105000;
+      for (let delay = 500; Date.now() < deadline; delay = Math.min(5000, delay * 2)) {
+        try {
+          const response = await fetch("./ready", {cache:"no-store",signal:AbortSignal.timeout(10000)});
+          if (response.ok && await response.text() === "ready") return;
+          if (response.status === 404) return;
+        } catch { if (!navigator.onLine) return; }
+        await new Promise(resolve=>setTimeout(resolve,delay));
+      }
+    }
+    // Start API requests immediately. Only retry platform loading pages, never provider quota errors.
+    let waking;
+    async function firstRequest(url, options) {
+      const response = await fetch(url,options).catch(()=>null);
+      if (!cachedShell || !navigator.onLine || response?.headers.get("content-type")?.includes("application/json")) return response;
+      waking ??= waitForServer();
+      await waking;
+      return fetch(url,options);
+    }
     if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
       for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
-        const timeout = url.includes("islands") ? 55_000 : 190_000;
-        initialRequests.set(url, fetch(url, { cache: "no-store", priority: url.includes("weather-api") ? "high" : "auto", signal: AbortSignal.timeout(timeout) }).catch(() => null));
+        const timeout = url.includes("islands") && !cachedShell ? 55_000 : 190_000;
+        initialRequests.set(url, firstRequest(url, { cache: "no-store", priority: url.includes("weather-api") ? "high" : "auto", signal: AbortSignal.timeout(timeout) }).catch(() => null));
       }
     }
     function takeInitialRequest(url) {
@@ -2256,6 +2277,16 @@
     renderTravelCalendar();
     applyAutomaticFerryTimes();
     refreshSnapshotData(true);
+    if (location.hostname === "sum-s6b3.onrender.com" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/shell-worker.js",{updateViaCache:"none"}).catch(()=>{});
+      if (cachedShell) {
+        const timer = setTimeout(()=>{
+          if (!state.weatherData && !state.ferryData && !ISLANDS.length)
+            byId("tourConnection").textContent = "서버 연결 중입니다. 절전 해제에는 약 1분이 걸릴 수 있습니다.";
+        },3000);
+        state.snapshotRefreshPromise?.finally(()=>clearTimeout(timer));
+      }
+    }
     setInterval(() => { if (!document.hidden) checkKoreaDateRollover(); }, 60 * 1000);
     window.addEventListener("online", () => {
       if (!state.snapshotRefreshPromise) refreshSnapshotData(!ISLANDS.length);
