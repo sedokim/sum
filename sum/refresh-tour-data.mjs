@@ -8,6 +8,9 @@ import { loadApiEnv } from "./api-env.js";
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 // A provider failure must never prevent another provider's successful update.
+import { extraAccess } from "./trip-utils.js";
+const transport = { ...apiConfig.islands, ...extraAccess };
+
 export async function refreshSnapshots({ kind = "all", env, root = projectRoot, now = new Date(), request = fetchJson, islandLoader = getTourIslands, pause = wait, logger = console, onPreview } = {}) {
   if (!["all", "weather", "ferry"].includes(kind)) throw new Error("Unknown snapshot kind");
   const context = { root, env: env || await loadApiEnv(), now, request, islandLoader, pause, logger, onPreview };
@@ -89,7 +92,7 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
   }
   const relevantForecasts = allForecasts.filter((item) => item.jbnm === "여수" && matchesAnyIsland(item));
   const { date: statusDate, items: allStatuses } = await statusRequest;
-  const relatedStatuses = allStatuses.filter((item) => Object.values(apiConfig.islands).some((island) => island.ferryRequired && matchesStatusIsland(item, island.ferryStops)));
+  const relatedStatuses = allStatuses.filter((item) => Object.values(transport).some((island) => island.ferryRequired && matchesStatusIsland(item, island.ferryStops)));
   const shipNames = [...new Set([...relevantForecasts.map((item) => item.ygnm), ...relatedStatuses.map((item) => item.psnshp_nm)].filter(Boolean))];
 
   const allSchedules = [];
@@ -165,7 +168,8 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
     islands: {}
   };
 
-  for (const [id, island] of Object.entries(apiConfig.islands)) {
+  for (const [id, island] of Object.entries(transport)) {
+    if (island.scenic) continue;
     ferryResult.islands[id] = {
       ferryRequired: island.ferryRequired,
       forecast: island.ferryRequired ? orderedTrips(relevantForecasts.filter((item) => matchesForecastStops(item, island.ferryStops)).map((item) => normalizeForecast(item, island.ferryStops))) : [],
@@ -311,7 +315,7 @@ async function fetchStatusPages(date, { env, request, pause, logger }) {
 }
 
 function matchesAnyIsland(item) {
-  return Object.values(apiConfig.islands).some((island) => island.ferryRequired && matchesForecastStops(item, island.ferryStops));
+  return Object.values(transport).some((island) => island.ferryRequired && matchesForecastStops(item, island.ferryStops));
 }
 
 function matchesForecastStops(item, stops) {

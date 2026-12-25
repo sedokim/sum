@@ -1,3 +1,41 @@
+const yeondo = { ferryRequired:true, ferryStops:["역포","연도","소리도"], guide:"연도(소리도) · 여수 출발 역포항 기항편을 확인하세요." };
+export const extraAccess = {
+  "tour-126280": { ferryRequired:true, ferryStops:["안도","서고지"], guide:"안도 · 여수에서 출발하는 안도·서고지 기항편입니다." },
+  "tour-2607009": { ferryRequired:true, ferryStops:["추도"], guide:"추도 · 낭도 출발편 중 추도에 기항하는 편을 확인하세요." },
+  "tour-129149": yeondo, "tour-2387053": yeondo,
+  "tour-1528652": { ferryRequired:true, ferryStops:["초도"], guide:"초도 · 여수에서 거문도 방면 초도(의성) 기항편을 확인하세요." },
+  "tour-2704724": { ferryRequired:false, guide:"돌산도 → 화태대교 → 화태도" },
+  "tour-129150": { ferryRequired:false, guide:"화양면 → 백야대교 → 백야도" },
+  "tour-2752409": { ferryRequired:false, guide:"화양면 → 화양조발대교 → 조발도" },
+  "tour-126967": { scenic:"해안 조망", guide:"장군도는 무인도입니다. 돌산대교 주변에서 조망하세요. 일반 입도편은 확인되지 않았습니다.", url:"https://yeosu.go.kr/tour/travel/info_each_area?idx=291&mode=view" },
+  "tour-128163": { scenic:"해상 유람", guide:"백도는 거문도에서 출발하는 해상 유람으로 관람합니다. 거문도행 여객선과 별도이며 유람선 운항은 현지에서 확인하세요.", url:"https://yscms.yeosu.go.kr/tour/images/tour/download/island_travel_2026.pdf" }
+};
+
+// Older daily snapshots already contain multi-stop forecasts. Never copy a
+// neighbouring island's boarding time or operational status.
+export function connectAccess(payload) {
+  const islands = { ...payload.islands };
+  const records = Object.values(islands);
+  for (const [id, access] of Object.entries(extraAccess)) {
+    const entry = islands[id] = { forecast:[], schedule:[], status:[], ...islands[id], ...access };
+    if (!access.ferryRequired || payload.islands[id]) continue;
+    const matches = name => access.ferryStops.some(s => name === s || name?.startsWith(s+"("));
+    for (const kind of ["forecast","schedule"]) {
+      const unique = new Map();
+      for (const record of records) for (const trip of record[kind] || []) {
+        const ports = kind === "forecast" ? String(trip.stops || "").split(/[,>→]/).map(s=>s.trim()) : [trip.origin,trip.destination];
+        const endpoint = [ports[0],ports.at(-1)].find(matches);
+        const targetStop = endpoint || ports.find(matches);
+        if (!targetStop) continue;
+        const row = { ...trip, targetStop, relation:endpoint ? "endpoint" : "via" };
+        unique.set(JSON.stringify(row), row);
+      }
+      entry[kind] = [...unique.values()];
+    }
+  }
+  return { ...payload, islands };
+}
+
 const BLOCKED_STATE = /비운|결항|통제|취소|휴항|운휴|중단|매진|미운항|운항불가/;
 
 export function islandPicks(islands, weather, ferry, date, today, hour) {
@@ -34,6 +72,7 @@ export function ferryProviderNotice(providerStatus) {
 }
 
 export function ferryAvailability(record, date) {
+  if (record?.scenic) return status("unknown",record.scenic,record.guide,false);
   if (!record) return status("unknown", "정보 확인", "해당 섬의 운항정보가 없습니다.", false);
   if (record.ferryRequired === false) return status("road", "육로·도보", "여객선 없이 접근할 수 있습니다.", true);
   const trips = dateTrips(record.forecast, date);

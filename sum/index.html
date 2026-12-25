@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="modulepreload" href="./public-config.js">
   <link rel="modulepreload" href="./date-utils.js">
-  <link rel="modulepreload" href="./trip-utils.js?v=round1">
+  <link rel="modulepreload" href="./trip-utils.js?v=access2">
   <link rel="preload" as="script" href="./kakao-map-config.js">
   <script>
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
@@ -911,7 +911,7 @@
   <script type="module">
     import { publicConfig } from "./public-config.js";
     import { koreaInputDate } from "./date-utils.js";
-    import { ferryAvailability, roundTrips, scheduleBlocked, stayPlan, stayForecast, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js?v=round1";
+    import { connectAccess, extraAccess, ferryAvailability, roundTrips, scheduleBlocked, stayPlan, stayForecast, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js?v=access2";
 
     let ISLANDS = [];
     const FERRY_CONTACTS = [
@@ -1148,7 +1148,7 @@
       try {
         const payload = await fetchApiJson(publicConfig.endpoints.ferrySnapshot);
         if (!payload?.islands) throw new Error("ferry_data_invalid");
-        state.ferryData = payload;
+        state.ferryData = connectAccess(payload);
         syncTravelDateRange();
       } catch {
         if (state.ferryData?.forecastDate !== koreaDateKey()) state.ferryData = { error: true, islands: {} };
@@ -1254,9 +1254,11 @@
       const record = state.ferryData?.islands?.[island.id];
       const access = ferryAvailability(record,date);
       const upcoming = record?.forecast?.filter(t => t.date === date && /^정상(운항)?$/.test(t.state) && Date.parse(state.travelDate+"T"+t.time+":00+09:00") > Date.now()).sort((a,b)=>a.time.localeCompare(b.time))[0];
-      if (!record || access.level === "road") byId("ferryStamp").textContent = "";
+      if (!record || record.scenic || access.level === "road") byId("ferryStamp").textContent = "";
       byId("guideFerry").textContent = !state.ferryData ? "운항정보 확인 중" : state.ferryData.error ? "배편 연결 지연" :
-        !record ? "자료 미연결 · 교통 안내" : access.level === "road" ? "배 없이 방문 가능 · 육로 또는 도보" :
+        record?.scenic ? record.scenic + " · 관람 안내" :
+        !record ? "자료 미연결 · 교통 안내" : access.level === "road" ? record.guide || "배 없이 방문 가능 · 육로 또는 도보" :
+        upcoming?.relation === "via" ? "경유편 · "+upcoming.departure+" 출발 "+upcoming.time+" (기항 시각 별도)" :
         upcoming ? [access.level === "partial" ? "일부 운항" : "출항 예보",upcoming.departure,upcoming.time].join(" · ") : access.label + " · 배편 확인";
       return { access, upcoming };
     }
@@ -1521,9 +1523,13 @@
 
     let lastFerryRender;
     function renderFerryData(force = false) {
-      byId("ferryDetailStamp").textContent = snapshotStamp(state.ferryData);
       const island = selectedIsland();
       if (!island) return;
+      const mode = extraAccess[island.id];
+      const staticGuide = mode?.scenic || mode?.ferryRequired === false;
+      byId("ferryDetailStamp").textContent = staticGuide ? "" : snapshotStamp(state.ferryData);
+      els.ferryLink.hidden = !!staticGuide;
+      els.ferryDataStatus.previousElementSibling.textContent = staticGuide ? "방문 방법" : "여객선 운항정보";
       const key = island.id + ":" + selectedDateKey();
       if (!force && lastFerryRender?.key === key && lastFerryRender.data === state.ferryData &&
           Date.now() < Number(els.ferryDataList.dataset.next || Infinity)) return;
@@ -1534,22 +1540,28 @@
         els.ferryDataList.innerHTML = '<p class="official-data-empty">공식 운항정보를 준비하고 있습니다.</p>';
         return;
       }
-      if (state.ferryData.error) {
+      if (state.ferryData.error && !staticGuide) {
         els.ferryDataStatus.textContent = "갱신 필요";
         els.ferryDataList.innerHTML = '<p class="official-data-empty">운항정보를 일시적으로 불러오지 못했습니다. 잠시 후 자동으로 다시 확인합니다.</p>';
         return;
       }
-      const record = state.ferryData.islands?.[island.id];
+      const record = state.ferryData.islands?.[island.id] || mode;
       if (!record) {
         byId("ferryDetailStamp").textContent = "";
         els.ferryDataStatus.textContent = "자료 미연결";
         els.ferryDataList.innerHTML = `<p class="official-data-empty">${escapeHtml(island.name)}의 교통 자료가 연결되지 않았습니다. 결항이나 미운항을 뜻하지 않습니다. 입도 방법과 방문 가능 여부를 별도로 확인하세요.<br><a href="${escapeHtml(publicConfig.publicSites.yeosuShipInfo)}" target="_blank" rel="noopener noreferrer">여수시 여객선 안내 ↗</a></p>`;
         return;
       }
+      if (record.scenic) {
+        byId("ferryDetailStamp").textContent = "";
+        els.ferryDataStatus.textContent = record.scenic;
+        els.ferryDataList.innerHTML = `<p class="official-data-empty">${escapeHtml(record.guide)}<br><a href="${record.url}" target="_blank" rel="noopener noreferrer">여수시 관람 안내 ↗</a></p>`;
+        return;
+      }
       if (record?.ferryRequired === false) {
         byId("ferryDetailStamp").textContent = "";
         els.ferryDataStatus.textContent = "육로·도보 접근";
-        els.ferryDataList.innerHTML = `<p class="official-data-empty">${escapeHtml(island.name)}는 여객선 없이 접근할 수 있습니다.</p>`;
+        els.ferryDataList.innerHTML = `<p class="official-data-empty">${escapeHtml(record.guide || island.name+" · 여객선 없이 접근할 수 있습니다.")}</p>`;
         return;
       }
       const selectedDate = selectedDateKey();
@@ -1557,7 +1569,7 @@
       const schedules = Array.isArray(record?.schedule) ? record.schedule.filter((trip) => (trip.date || state.ferryData.forecastDate) === selectedDate) : [];
       const statuses = selectedDate === state.ferryData.statusDate && Array.isArray(record?.status) ? record.status : [];
       const providerNotice = ferryProviderNotice(state.ferryData.providerStatus);
-      const noticeHtml = providerNotice ? `<p class="ferry-note" role="status">${escapeHtml(providerNotice)}</p>` : "";
+      const noticeHtml = [record.guide,providerNotice].filter(Boolean).map(msg=>`<p class="ferry-note" role="status">${escapeHtml(msg)}</p>`).join("");
       els.ferryDataStatus.textContent = `${formatApiDate(selectedDate)} 배편${state.ferryData.partial ? " · 부분 제공" : ""}`;
       if (!forecasts.length && !schedules.length && !statuses.length) {
         els.ferryDataList.innerHTML = `${noticeHtml}<p class="official-data-empty">${escapeHtml(formatApiDate(selectedDate))} 운항정보를 찾지 못했습니다. 선사에 직접 확인해 주세요.</p>`;
@@ -1837,6 +1849,9 @@
         els.sailingMinutes.value = "60";
       }
       const record = state.ferryData?.islands?.[island?.id];
+      const scenic = extraAccess[island?.id]?.scenic;
+      document.querySelector("#planner .planner-grid").style.display = scenic ? "none" : "";
+      document.querySelector("#planner .planner-head p").textContent = scenic ? extraAccess[island.id].guide : "가는 시간과 복귀 여유를 빼고 계산합니다.";
       const road = record?.ferryRequired === false;
       const today = koreaDateKey();
       const current = state.ferryData?.forecastDate === today;
