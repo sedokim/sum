@@ -1,11 +1,15 @@
+export function canonicalIslandId(id) {
+  return id === "tour-129150" ? "tour-2387053" : id;
+}
+
 const yeondo = { ferryRequired:true, ferryStops:["역포","연도","소리도"], guide:"연도(소리도) · 여수 출발 역포항 기항편을 확인하세요." };
 export const extraAccess = {
   "tour-126280": { ferryRequired:true, ferryStops:["안도","서고지"], guide:"안도 · 여수에서 출발하는 안도·서고지 기항편입니다." },
   "tour-2607009": { ferryRequired:true, ferryStops:["추도"], guide:"추도 · 낭도 출발편 중 추도에 기항하는 편을 확인하세요." },
-  "tour-129149": yeondo, "tour-2387053": yeondo,
+  "tour-2387053": yeondo,
   "tour-1528652": { ferryRequired:true, ferryStops:["초도"], guide:"초도 · 여수에서 거문도 방면 초도(의성) 기항편을 확인하세요." },
   "tour-2704724": { ferryRequired:false, guide:"돌산도 → 화태대교 → 화태도" },
-  "tour-129150": { ferryRequired:false, guide:"화양면 → 백야대교 → 백야도" },
+  "tour-129149": { ferryRequired:false, guide:"화양면 → 백야대교 → 백야도" },
   "tour-2752409": { ferryRequired:false, guide:"화양면 → 화양조발대교 → 조발도" },
   "tour-126967": { scenic:"해안 조망", guide:"장군도는 무인도입니다. 돌산대교 주변에서 조망하세요. 일반 입도편은 확인되지 않았습니다.", url:"https://yeosu.go.kr/tour/travel/info_each_area?idx=291&mode=view" },
   "tour-128163": { scenic:"해상 유람", guide:"백도는 거문도에서 출발하는 해상 유람으로 관람합니다. 거문도행 여객선과 별도이며 유람선 운항은 현지에서 확인하세요.", url:"https://yscms.yeosu.go.kr/tour/images/tour/download/island_travel_2026.pdf" }
@@ -15,6 +19,9 @@ export const extraAccess = {
 // neighbouring island's boarding time or operational status.
 export function connectAccess(payload) {
   const islands = { ...payload.islands };
+  delete islands["tour-129150"];
+  // Old daily snapshots incorrectly assigned the Yeondo ferry to Baegyado.
+  delete islands["tour-129149"];
   const records = Object.values(islands);
   for (const [id, access] of Object.entries(extraAccess)) {
     const entry = islands[id] = { forecast:[], schedule:[], status:[], ...islands[id], ...access };

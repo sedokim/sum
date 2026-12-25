@@ -8,6 +8,18 @@ process.env.TOUR_API_KEY = "unit-test-key";
 const areaItems = ["금오도", "안도"].map((title, i) => ({ contentid: String(i + 1), contenttypeid: "12", title, addr1: "전라남도 여수시 남면", mapx: "127.75", mapy: "34.51" }));
 const reply = (items) => ({ ok: true, json: async () => ({ response: { header: { resultCode: "0000" }, body: { totalCount: items.length, items: { item: items } } } }) });
 
+test("Yeondo and Sorido share one entry while Baegyado remains separate", async () => {
+  const items = [["129150","소리도 등대"],["129149","백야도 등대"],["2387053","연도(여수)"]]
+    .map(([contentid,title])=>({...areaItems[0],contentid,title}));
+  const fetchImpl = async url => reply(url.pathname.includes("areaBasedList2") ? items : []);
+  const {islands} = await getTourIslands({fetchImpl,basic:true});
+  assert.deepEqual(islands.map(i=>i.name),["연도(소리도)","백야도"]);
+  assert.equal(islands[0].contentId,"2387053");
+  assert.equal(islands[0].relatedItems.length,2);
+  assert.equal(islands[1].id,"tour-129149");
+  assert.equal((await getTourIslands({fetchImpl,focus:"tour-129150"})).islands[0].id,"tour-2387053");
+});
+
 test("Yeosu uses legal district codes across all pages", async () => {
   assert.equal(extractIslandName("예술의 섬 장도"), "장도");
   const pages = [];

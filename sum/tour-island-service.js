@@ -1,4 +1,5 @@
 import { loadApiEnv } from "./api-env.js";
+import { canonicalIslandId } from "./trip-utils.js";
 import { apiConfig, buildApiUrl } from "./api-config.js";
 
 const DISCOVERABLE_CONTENT_TYPES = new Set(["12", "14", "25", "28"]);
@@ -8,6 +9,7 @@ const basicRequests = new WeakMap();
 const focusedRequests = new WeakMap();
 const retryAt = new WeakMap();
 export async function getTourIslands({ fetchImpl = fetch, basic = false, focus = "" } = {}) {
+  focus = canonicalIslandId(focus);
   if (focus) {
     if (!focusedRequests.has(fetchImpl)) focusedRequests.set(fetchImpl, new Map());
     const active = focusedRequests.get(fetchImpl);
@@ -65,13 +67,19 @@ async function loadAreaMatches(fetchImpl) {
   const configuredNames = new Set(Object.values(apiConfig.islands).map((seed) => normalizeName(seed.keyword)));
   const discoveredGroups = new Map();
   for (const item of areaItems) {
-    const name = extractIslandName(item.title);
+    const extracted = extractIslandName(item.title);
+    const name = extracted === "소리도" ? "연도" : extracted;
     if (!name || configuredNames.has(normalizeName(name)) || !validLocation(item) || !DISCOVERABLE_CONTENT_TYPES.has(String(item.contenttypeid))) continue;
     const group = discoveredGroups.get(name) || [];
     group.push(item);
     discoveredGroups.set(name, group);
   }
   const discoveredMatches = [...discoveredGroups.entries()].map(([name, related]) => {
+    if (name === "연도") {
+      const primary = related.find(item => String(item.contentid) === "2387053")
+        || related.find(item => extractIslandName(item.title) === "연도") || related[0];
+      return { id:"tour-2387053", seed:{keyword:"연도(소리도)",aliases:["연도","소리도"]}, primary, related };
+    }
     const seed = { keyword: name, aliases: [name] };
     const primary = [...related].sort((left, right) => scoreItem(right, seed) - scoreItem(left, seed))[0];
     return { id: `tour-${primary.contentid}`, seed, primary, related };

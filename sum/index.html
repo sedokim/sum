@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="modulepreload" href="./public-config.js">
   <link rel="modulepreload" href="./date-utils.js">
-  <link rel="modulepreload" href="./trip-utils.js?v=access2">
+  <link rel="modulepreload" href="./trip-utils.js?v=aliases3">
   <link rel="preload" as="script" href="./kakao-map-config.js">
   <script>
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
@@ -911,7 +911,7 @@
   <script type="module">
     import { publicConfig } from "./public-config.js";
     import { koreaInputDate } from "./date-utils.js";
-    import { connectAccess, extraAccess, ferryAvailability, roundTrips, scheduleBlocked, stayPlan, stayForecast, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js?v=access2";
+    import { canonicalIslandId, connectAccess, extraAccess, ferryAvailability, roundTrips, scheduleBlocked, stayPlan, stayForecast, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js?v=aliases3";
 
     let ISLANDS = [];
     const FERRY_CONTACTS = [
@@ -954,7 +954,7 @@
       return true;
     }).sort((left, right) => recommendationScore(right, state.companion, state.walking) - recommendationScore(left, state.companion, state.walking));
     const shared = new URLSearchParams(location.search);
-    state.selectedId = shared.get("island") || "";
+    state.selectedId = canonicalIslandId(shared.get("island")) || "";
     if (state.availableTravelDates.includes(shared.get("day"))) state.travelDate = shared.get("day");
     els.travelDate.value = state.travelDate;
     els.travelDate.min = koreaInputDate();
@@ -963,7 +963,7 @@
     function loadStamps() {
       try {
         const value = JSON.parse(localStorage.getItem("seomuro-stamps") || "[]");
-        return new Set(Array.isArray(value) ? value.filter((id) => typeof id === "string") : []);
+        return new Set(Array.isArray(value) ? value.filter((id) => typeof id === "string").map(canonicalIslandId) : []);
       } catch { return new Set(); }
     }
 
@@ -1984,7 +1984,7 @@
       menu.addEventListener("focusout", () => setTimeout(() => { if (!menu.contains(document.activeElement) && document.activeElement !== toggle) closeFeatureMenu(); }, 0));
       const fromHash = () => {
         const params = new URLSearchParams(location.search);
-        const islandId = params.get("island"), day = params.get("day");
+        const islandId = canonicalIslandId(params.get("island")), day = params.get("day");
         if (ISLANDS.length && (islandId !== state.selectedId || day !== state.travelDate)) {
           if (ISLANDS.some(item => item.id === islandId)) state.selectedId = islandId;
           selectTravelDate(state.availableTravelDates.includes(day) ? day : koreaInputDate(), false);

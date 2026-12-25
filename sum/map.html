@@ -129,6 +129,7 @@
   <script src="./kakao-map-config.js"></script>
     <script type="module">
     import { publicConfig } from "./public-config.js";
+    import { canonicalIslandId } from "./trip-utils.js?v=aliases3";
 
     const embedded = window.parent !== window && location.protocol !== "file:";
     if (embedded) document.body.classList.add("embedded");
@@ -144,6 +145,7 @@
     };
     const state = { islandId:new URLSearchParams(location.search).get("island") || "", category:"lodging", provider:null, map:null, islandMarker:null, markers:[], kakaoPlaces:null, infoWindow:null };
     const els = { islandSelect:document.getElementById("islandSelect"), radius:document.getElementById("radiusSelect"), search:document.getElementById("searchButton"), status:document.getElementById("status"), results:document.getElementById("results"), badge:document.getElementById("islandBadge"), mapError:document.getElementById("mapError"), mapErrorMessage:document.getElementById("mapErrorMessage") };
+    state.islandId = canonicalIslandId(state.islandId);
     const island = () => ISLANDS.find(({id}) => id === state.islandId) || ISLANDS[0] || null;
     const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
 
