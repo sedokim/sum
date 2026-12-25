@@ -32,6 +32,22 @@ async function runRefresh(root, request) {
   return (await refreshSnapshots({ kind: "ferry", root, env, now, request, pause: async () => {}, logger: quiet })).ferry;
 }
 
+test("a ninth sailing is retained, sorted by date and time, without identical duplicates", async () => {
+  await withDirectory(async root => {
+    const result = await runRefresh(root, async url => {
+      if (url.pathname.includes("forecastnew")) return forecastReply(url.searchParams.get("ilja"));
+      if (url.pathname.includes("route-info") || url.searchParams.get("psnshpNm") !== "테스트선") return noSchedule;
+      const rows = ["1900","1030","0800","0900","1100","1200","1300","1400","1500","0800"].map(sail_tm =>
+        ({psnshp_nm:"테스트선", sail_tm, oport_nm:"백야", dest_nm:"함구미"}));
+      return {response:{header:{resultCode:"200"},body:{items:{item:rows}}}};
+    });
+    const trips = result.value.islands.geumodo.schedule.filter(row=>row.date==="20261009");
+    assert.equal(trips.length,9);
+    assert.equal(trips[0].time,"08:00");
+    assert.equal(trips.at(-1).time,"19:00");
+  });
+});
+
 test("rolling schedule reuses two days and loads only the next date", async () => {
   await withDirectory(async root => {
     const dates = [];
@@ -48,6 +64,7 @@ test("rolling schedule reuses two days and loads only the next date", async () =
     assert.deepEqual(dates, ["20261012","20261012"]);
     assert.equal(result.ferry.value.islands.geumodo.schedule.length, 6);
     assert.equal(result.ferry.value.islands.geumodo.schedule[0].fetchedAt, now.toISOString());
+    assert.ok(result.ferry.value.islands.geumodo.schedule.every(t => t.state === "출항전"));
   });
 });
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="modulepreload" href="./public-config.js">
   <link rel="modulepreload" href="./date-utils.js">
-  <link rel="modulepreload" href="./trip-utils.js">
+  <link rel="modulepreload" href="./trip-utils.js?v=round1">
   <link rel="preload" as="script" href="./kakao-map-config.js">
   <script>
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
@@ -601,6 +601,96 @@
       body[data-view=weather] .routebar { gap:4px; }
       #pickDates button { min-height:44px; }
     }
+    .trip-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; }
+    .trip-tools .field { flex:1 1 235px; min-width:0; }
+    #roundChoice { max-width:100%; text-overflow:ellipsis; }
+    .plan-action { background:#f2faf9; color:#084649; border:0; padding:10px 16px; min-height:44px; border-radius:9px; font-size:14px; font-weight:750; }
+    .plan-action:disabled { opacity:.55; cursor:default; }
+    .trip-tools .plan-action { align-self:end; }
+    #timeline { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:#486270; border-radius:10px; overflow:hidden; margin:16px 0 0; }
+    #timeline div { padding:14px 5px; text-align:center; background:#0e2938; }
+    #timeline dt { font-size:12px; color:#c4d7df; }
+    #timeline dd { margin:3px 0 0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+    #timeline div:nth-child(3) dd { color:#ffce81; }
+    #planActions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    #planActions button { flex:1; }
+    #planFallback { width:100%; margin-top:12px; padding:12px; border-radius:8px; font:inherit; }
+    #planner .auto-time-hint { color:#dbf4f3; line-height:1.6; margin-top:8px; }
+    .planner-grid,.calculator,.time-picker-card,.time-calendar,.field-grid,.field { min-width:0; }
+    .island-search { display:flex; align-items:end; gap:10px; margin-bottom:16px; }
+    .island-search label { flex:1; display:grid; font-size:13px; font-weight:700; gap:6px; min-width:0; }
+    .island-search input,.island-search button { height:46px; border:1px solid #adc3ca; border-radius:10px; padding:0 12px; color:var(--ink); background:white; min-width:0; font:inherit; }
+    .island-search input { font-size:16px; width:100%; }
+    .island-search button { color:var(--sea-dark); font-weight:700; font-size:14px; }
+    @media(max-width:650px) {
+      #planner { padding:16px 12px; }
+      #planner .calculator { padding:12px; }
+      .planner-grid.mobile-disclosure-body { padding:0; }
+      #timeline { grid-template-columns:repeat(2,1fr); }
+      #timeline div { padding:9px 4px; }
+      #planActions .plan-action { padding:9px; }
+      .time-quick { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .time-quick button { min-width:0; }
+    }
+    #timeline.road { grid-template-columns:repeat(3,1fr); }
+    #timeline.road div:nth-child(2) dd { color:#ffce81; }
+    #timeline.road div:last-child dd { color:white; }
+    #dataNotice { background:#fff4de; color:#65430e; border-radius:9px; padding:9px 14px; font-size:14px; margin-bottom:14px; }
+    #dataNotice .plan-action { background:none; color:inherit; text-decoration:underline; }
+    #retryTour { color:var(--sea-dark); background:white; }
+    #roundChoice { font-size:14px; padding:0 6px; }
+    .stamp-grid { grid-template-columns:repeat(auto-fit,minmax(69px,1fr)); gap:7px; }
+    .stamp-grid .stamp { min-width:0; min-height:46px; font:inherit; font-size:13px; cursor:pointer; aspect-ratio:auto; border-radius:9px; background:#fff; color:#405864; overflow-wrap:anywhere; }
+    .stamp-grid .stamp.done { background:#dff1ef; color:#005a53; border-color:#15887c; font-weight:800; }
+    .stamp-grid .stamp.done::before { content:"✓"; }
+    #season .utility-card { min-width:0; }
+    @media(max-width:850px) {
+      #season { grid-template-columns:minmax(0,1fr); }
+      #season .utility-card { padding:16px; }
+      #season .utility-card:last-child { grid-row:1; }
+      #season .utility-actions button { flex:1 1 140px; min-height:44px; }
+    }
+    body[data-view=detail] .routebar,body[data-view=tags] .routebar { display:flex; grid-column:1/-1; padding:0; }
+    body:not([data-view=weather]) #shareGuide { display:none; }
+    #planner .calculator { padding:0; background:transparent; border:none; }
+    #planner .planner-head { align-items:center; margin-bottom:10px; }
+    #planner .planner-head p { color:#c2d9e2; }
+    #planner .planner-grid { margin:0; }
+    .trip-calendar .calendar-native { margin:6px 0 0; }
+    #planner input[type=date], #planner input[type=time] { color-scheme:dark; }
+    .trip-tools { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+    .trip-tools .field { display:grid; gap:5px; }
+    #planner .field select { min-height:44px; }
+    #planner .time-quick button { min-height:44px; }
+    #planner .stay-result { min-height:96px; padding:12px; }
+    #planner .auto-time-hint { margin:8px 0 14px; font-size:13px; }
+    #planner #autoTrip { padding:8px 12px; }
+    #planner .field-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    #planner .field.full { grid-column:auto; }
+    @media(max-width:650px) {
+      #planner { margin-top:10px; }
+      #planner .planner-head h2 { font-size:20px; }
+      #planner .planner-head p { margin-top:5px; font-size:13px; }
+      #planner .field-grid { grid-template-columns:1fr; }
+      #planner .trip-calendar { padding:10px; }
+      #planner .time-quick { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+      #planner .time-quick button { padding:4px; font-size:12px; }
+      #planner .calendar-day { padding:6px; min-height:66px; }
+      #planner .time-picker-card { padding:9px; }
+      #planner .time-picker-head strong { font-size:15px; }
+      #planner .trip-tools { gap:5px; }
+      #planner #autoTrip { font-size:13px; padding:6px 8px; }
+      #planner #roundChoice { font-size:13px; }
+      #planner .auto-time-hint { padding:6px 8px; font-size:12px; }
+      #planner .trip-calendar-head { margin-bottom:6px; }
+      #planner .time-picker-head { margin-bottom:6px; }
+    }
+    @media(max-width:360px) {
+      #planner .trip-tools { grid-template-columns:1fr; }
+      #planner .trip-tools #autoTrip { justify-self:start; }
+    }
+    #stayForecast { margin:12px 0 0; color:#d8f1f2; font-size:13px; line-height:1.65; text-align:center; }
+    #stayForecast strong { display:block; color:white; }
   </style>
 </head>
 <body data-view="weather">
@@ -634,6 +724,7 @@
       <div class="routebar"><div id="pickDates" role="group" aria-label="여행 날짜"></div><button type="button" id="shareGuide"><i data-lucide="link" width="16" height="16"></i>링크 복사</button></div>
     </div>
     <button type="button" class="action button" id="retryTour" hidden>관광정보 다시 불러오기</button>
+    <div id="dataNotice" role="status" hidden><span id="dataReason"></span> <button class="plan-action" type="button" id="retryData">다시 확인</button></div>
 
     <section id="guide" aria-label="섬 여행 안내">
       <input id="shareFallback" hidden readonly aria-label="여행 링크">
@@ -648,7 +739,7 @@
           <a href="#islandWeatherMap" id="jumpWeather"><b><i data-lucide="cloud-sun"></i>날씨</b><span><span id="guideWeather">예보 확인 중</span><small class="update-time" id="weatherStamp"></small></span></a>
           <button type="button" id="jumpFerry"><b><i data-lucide="ship"></i>교통</b><span><span id="guideFerry">운항정보 확인 중</span><small class="update-time" id="ferryStamp"></small></span></button>
           <button type="button" id="jumpTour"><b><i data-lucide="camera"></i>인근 명소</b><span id="guideTour">관광정보 확인 중</span></button>
-          <button type="button" data-view-link="map"><b><i data-lucide="map-pin"></i>주변 시설</b><span>숙박 · 편의점 · 화장실</span></button>
+          <button type="button" data-view-link="map"><b><i data-lucide="map-pin"></i>주변 시설</b><span>음식점 · 숙박 · 약국 등</span></button>
           <button type="button" id="planLink" data-view-link="planner">당일 여행 시간 계산</button>
         </div>
       </div>
@@ -672,46 +763,54 @@
 
     <section class="planner" id="planner" aria-labelledby="planner-title">
       <div class="planner-head">
-        <div><span class="section-kicker" style="color:#7bd3d8">TRIP TIMER</span><h2 id="planner-title">날짜와 섬 체류시간 계산</h2></div>
-        <p>여행 날짜를 바꾸면 지도 날씨와 섬별 배편이 함께 변경됩니다. 페이지를 계속 열어둬도 날짜가 바뀌면 오늘 기준으로 자동 갱신됩니다.</p>
+        <h2 id="planner-title">섬에서 보낼 시간</h2>
+        <p>가는 시간과 복귀 여유를 빼고 계산합니다.</p>
       </div>
-      <details class="mobile-disclosure" data-mobile-collapse open>
-        <summary>날짜·체류시간 계산기 펼치기</summary>
-        <div class="planner-grid mobile-disclosure-body">
+        <div class="planner-grid">
         <div class="calculator">
-          <p>달력과 섬을 고르면 공식 배편 시간표에서 가능한 출항시각을 자동 입력합니다. 실제 도착·기항시간은 선사에서 다시 확인하세요.</p>
           <div class="trip-calendar" aria-label="여행 날짜 달력">
-            <div class="trip-calendar-head"><strong id="calendarMonth">여행 날짜</strong><span>날씨·배편 제공 날짜</span></div>
+            <div class="trip-calendar-head"><strong id="calendarMonth">여행 날짜</strong><span>여행 날짜 · 한국시간</span></div>
             <div class="calendar-days" id="calendarDays"></div>
             <label class="calendar-native" for="travelDate">날짜 직접 선택 <input id="travelDate" type="date"></label>
           </div>
+          <div class="trip-tools">
+            <label class="field">왕복 시간표<select id="roundChoice"><option value="">직접 입력</option></select></label>
+            <button type="button" class="plan-action" id="autoTrip">자동 선택</button>
+          </div>
+          <p class="auto-time-hint" id="timeDataHint" role="status">시간표 확인 중 · 현재 시각은 계산 예시입니다.</p>
           <div class="time-calendar">
             <div class="time-picker-card">
-              <div class="time-picker-head"><span>가는 배 출항</span><strong id="arrivalTimePreview">09:30</strong></div>
+              <div class="time-picker-head"><span id="goLabel">가는 배 출항</span><strong id="arrivalTimePreview">09:30</strong></div>
               <input id="arrivalTime" type="time" value="09:30" aria-label="가는 배 출항 시간">
               <div class="time-quick" data-time-target="arrivalTime" aria-label="가는 배 빠른 시간 선택"><button type="button" data-time="08:00">08:00</button><button type="button" data-time="09:30">09:30</button><button type="button" data-time="11:00">11:00</button><button type="button" data-time="13:00">13:00</button></div>
             </div>
             <div class="time-picker-card">
-              <div class="time-picker-head"><span>돌아오는 배 출항</span><strong id="lastFerryTimePreview">17:00</strong></div>
+              <div class="time-picker-head"><span id="backLabel">돌아오는 배 출항</span><strong id="lastFerryTimePreview">17:00</strong></div>
               <input id="lastFerryTime" type="time" value="17:00" aria-label="돌아오는 배 출항 시간">
               <div class="time-quick" data-time-target="lastFerryTime" aria-label="돌아오는 배 빠른 시간 선택"><button type="button" data-time="15:00">15:00</button><button type="button" data-time="17:00">17:00</button><button type="button" data-time="18:30">18:30</button><button type="button" data-time="20:00">20:00</button></div>
             </div>
           </div>
-          <p class="auto-time-hint" id="timeDataHint">배편을 불러오면 선택한 섬의 출항시각을 자동 제안합니다.</p>
           <div class="field-grid">
             <div class="field"><label for="sailingMinutes">편도 예상 항해시간</label><select id="sailingMinutes"><option value="30">30분</option><option value="60" selected>60분</option><option value="90">90분</option><option value="120">120분</option></select></div>
-            <div class="field full"><label for="safetyBuffer">선착장 도착 여유 <strong id="bufferText">30분</strong></label><input id="safetyBuffer" type="range" min="20" max="90" step="10" value="30"></div>
+            <div class="field full"><label for="safetyBuffer"><span id="bufferLabel">선착장 도착 여유</span> <strong id="bufferText">30분</strong></label><input id="safetyBuffer" type="range" min="20" max="90" step="10" value="30"></div>
           </div>
-          <div class="stay-result" id="stayResult"><div><strong id="stayTime">7시간 00분</strong><span id="stayMessage">16:30까지 선착장 복귀 권장</span></div></div>
+          <dl id="timeline" hidden aria-label="예상 당일 일정"></dl>
+          <div class="stay-result" id="stayResult" aria-live="polite"><div><strong id="stayTime"></strong><span id="stayMessage"></span></div></div>
+          <p id="stayForecast" hidden></p>
+          <div id="planActions"><button class="plan-action" type="button" id="copyPlan">일정 복사</button><button class="plan-action" type="button" id="planToFerry">배편 확인</button></div>
+          <textarea id="planFallback" aria-label="복사할 일정" rows="7" hidden readonly></textarea>
         </div>
         </div>
-      </details>
     </section>
 
     <section id="tagsScreen" aria-labelledby="browse-title">
       <div class="browse-head">
         <div><span class="section-kicker">ISLAND TAGS</span><h2 id="browse-title">태그로 둘러보는 여수 섬</h2></div>
         <p>걷기·자연·휴식 태그로 가볍게 좁혀보고, 카드에서 섬의 특징을 바로 확인하세요.</p>
+      </div>
+      <div class="island-search">
+        <label>섬·명소 검색<input type="search" id="islandSearch" autocomplete="off" maxlength="60" placeholder="예: 금오도, 비렁길"></label>
+        <button type="button" id="clearFilters">조건 초기화</button>
       </div>
       <div class="toolbar">
         <div class="filter-list" aria-label="여행 테마 필터">
@@ -728,7 +827,7 @@
         </div>
       </div>
       <div class="island-grid" id="islandGrid"></div>
-      <div class="empty" id="emptyState">해당 테마의 섬을 찾지 못했습니다. 다른 테마를 선택해 보세요.</div>
+      <div class="empty" id="emptyState">일치하는 섬이 없습니다. 검색어나 조건을 바꿔 보세요.</div>
     </section>
 
     <section class="detail-wrap" id="detail" aria-live="polite">
@@ -770,7 +869,7 @@
       </article>
       <article class="utility-card">
         <span class="section-kicker">ISLAND STAMPS</span><h2>나의 여수 섬 기록</h2>
-        <p>방문한 섬을 이 브라우저에만 기록합니다. 계정이나 서버로 전송하지 않습니다.</p>
+        <p>섬 이름을 누르면 방문 기록이 남고 다시 누르면 취소됩니다. 이 브라우저에만 저장됩니다.</p>
         <details class="mobile-disclosure" data-mobile-collapse open><summary>방문 기록 펼치기</summary><div class="mobile-disclosure-body"><div class="badge-shelf" id="badgeShelf" aria-live="polite"></div><div class="stamp-grid" id="stampGrid"></div><div class="utility-actions"><button class="light-button primary" id="stampCurrent" type="button">선택한 섬 스탬프 찍기</button><button class="light-button" id="resetStamps" type="button">기록 초기화</button></div></div></details>
       </article>
     </section>
@@ -800,7 +899,7 @@
   <script type="module">
     import { publicConfig } from "./public-config.js";
     import { koreaInputDate } from "./date-utils.js";
-    import { ferryAvailability, suggestFerryTimes, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js";
+    import { ferryAvailability, roundTrips, scheduleBlocked, stayPlan, stayForecast, recommendationScore, ferryProviderNotice, islandPicks } from "./trip-utils.js?v=round1";
 
     let ISLANDS = [];
     const FERRY_CONTACTS = [
@@ -812,7 +911,7 @@
       { pattern: /섬사랑/, company: "해광운수", phone: "061-283-9915" }
     ];
 
-    const state = { filter: "all", operationFilter: "all", companion: "all", walking: "all", timeSource: "manual", lastAutoTimeSignature: "", selectedId: "", currentKoreaDate: koreaInputDate(), travelDate: koreaInputDate(), availableTravelDates: [koreaInputDate(), koreaInputDate(1), koreaInputDate(2)], stamps: loadStamps(), tourData: null, ferryData: null, weatherData: null, weatherMap: null, weatherMapOverlays: [], snapshotRefreshPromise: null };
+    const state = { filter: "all", operationFilter: "all", companion: "all", walking: "all", timeSource: "example", selectedId: "", currentKoreaDate: koreaInputDate(), travelDate: koreaInputDate(), availableTravelDates: [koreaInputDate(), koreaInputDate(1), koreaInputDate(2)], stamps: loadStamps(), tourData: null, ferryData: null, weatherData: null, weatherMap: null, weatherMapOverlays: [], snapshotRefreshPromise: null };
     const els = {
       grid: document.getElementById("islandGrid"), empty: document.getElementById("emptyState"), resultCount: document.getElementById("resultCount"),
       detail: document.getElementById("detail"), detailImage: document.getElementById("detailImage"), detailCredit: document.getElementById("detailCredit"),
@@ -832,6 +931,9 @@
     const hasNoDerivativesLicense = (island) => island.noDerivatives === true || /제[34]유형/.test(island.license || "");
     const selectedIsland = () => ISLANDS.find((island) => island.id === state.selectedId) || ISLANDS[0] || null;
     const filteredIslands = () => ISLANDS.filter((island) => {
+      const query = document.getElementById("islandSearch").value.trim().replace(/\s+/g,"").toLowerCase();
+      if (query && ![island.name, island.access, ...(island.relatedItems || []).map(item => item.title)]
+        .some(text => String(text || "").replace(/\s+/g,"").toLowerCase().includes(query))) return false;
       if (state.filter !== "all" && !island.themes.includes(state.filter)) return false;
       const availability = ferryAvailability(state.ferryData?.islands?.[island.id], selectedDateKey());
       if (state.operationFilter === "available" && !availability.potentiallyAvailable) return false;
@@ -853,6 +955,14 @@
       } catch { return new Set(); }
     }
 
+    document.getElementById("islandSearch").addEventListener("input", renderCards);
+    document.getElementById("clearFilters").onclick = () => {
+      byId("islandSearch").value = "";
+      state.operationFilter = state.companion = state.walking = "all";
+      for (const control of [els.operationFilter, els.companionFilter, els.walkingFilter]) control.value = "all";
+      document.querySelector('.filter[data-filter="all"]').click();
+      byId("islandSearch").focus();
+    };
     function renderCards() {
       const islands = filteredIslands();
       els.grid.innerHTML = islands.map((island) => `
@@ -873,8 +983,6 @@
       }, { once: true }));
       els.grid.querySelectorAll("[data-island-id]").forEach((button) => button.addEventListener("click", () => {
         state.selectedId = button.dataset.islandId;
-        state.lastAutoTimeSignature = "";
-        renderDetail();
         showView("detail");
       }));
       if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 2.25 } });
@@ -904,7 +1012,7 @@
       renderFerryData();
       renderWeatherMap();
       applyAutomaticFerryTimes();
-      els.stampIsland.innerHTML = `<i data-lucide="badge-check" width="16" height="16"></i>${state.stamps.has(island.id) ? "방문 기록됨" : "방문 스탬프"}`;
+      updateStampButtons();
       if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 2.25 } });
     }
 
@@ -928,13 +1036,14 @@
       }
     }
     let catalogueVersion = 0;
-    async function loadIslandCatalogue(enrich = false, version = ++catalogueVersion) {
+    async function loadIslandCatalogue() {
+      const version = ++catalogueVersion;
       const connection = document.getElementById("tourConnection");
       const retry = document.getElementById("retryTour");
-      if (!enrich) connection.textContent = "섬 관광정보를 불러오는 중입니다.";
+      connection.textContent = "섬 관광정보를 불러오는 중입니다.";
       retry.hidden = true;
       try {
-        const payload = await fetchIslandCatalogue(!enrich);
+        const payload = await fetchIslandCatalogue(true);
         if (version !== catalogueVersion) return;
         if (!Array.isArray(payload?.islands) || !payload.islands.length) throw new Error("official_data_invalid");
         ISLANDS = payload.islands;
@@ -944,7 +1053,10 @@
         const picker = document.getElementById("screenIsland");
         picker.innerHTML = ISLANDS.map((island) => `<option value="${escapeHtml(island.id)}">${escapeHtml(island.name)}</option>`).join("");
         picker.disabled = false;
-        state.selectedId = ISLANDS.some((island) => island.id === state.selectedId) ? state.selectedId : ISLANDS[0].id;
+        if (!ISLANDS.some((island) => island.id === state.selectedId)) {
+          if (state.selectedId) showToast("선택한 섬이 목록에 없어 " + ISLANDS[0].name + " 정보를 표시합니다.");
+          state.selectedId = ISLANDS[0].id;
+        }
         picker.value = state.selectedId;
         state.tourData = {
           loadingDetails: false,
@@ -956,6 +1068,7 @@
         renderDetail();
         renderSeason();
         renderStamps();
+        if (document.body.dataset.view === "map") showView("map", false, false);
       } catch (error) {
         if (version !== catalogueVersion) return;
         if (ISLANDS.length) {
@@ -1023,7 +1136,7 @@
         state.ferryData = payload;
         syncTravelDateRange();
       } catch {
-        state.ferryData = { error: true, islands: {} };
+        if (state.ferryData?.forecastDate !== koreaDateKey()) state.ferryData = { error: true, islands: {} };
       }
       renderCards();
       if (selectedIsland()) renderDetail();
@@ -1039,6 +1152,7 @@
         if (payload.preview) {
           syncTravelDateRange();
           renderWeatherMap();
+          calculateStay();
           try {
             const full = await fetchApiJson(endpoint);
             if (full?.islands?.geumodo && full.forecastDate === payload.forecastDate) state.weatherData = full;
@@ -1051,6 +1165,7 @@
         if (state.weatherData?.forecastDate !== koreaDateKey()) state.weatherData = { error: true, islands: {} };
       }
       renderWeatherMap();
+      calculateStay();
     }
 
     const stampFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -1071,6 +1186,10 @@
     }
 
     function renderForecastLine(island, date) {
+      if (state.weatherData?.error) {
+        byId("guideWeather").textContent = "날씨 연결 지연";
+        return;
+      }
       const hours = state.weatherData?.islands?.[island.id]?.hourly?.filter(p => p.date === date) || [];
       const point = weatherPointForDate(hours,date);
       byId("guideWeather").textContent = point ? [point.time, point.condition, Number.isFinite(point.temperature) ? point.temperature+"°C" : "", Number.isFinite(point.rainChance) ? "강수 "+point.rainChance+"%" : ""].filter(Boolean).join(" · ") : state.weatherData && !state.weatherData.preview ? "예보 미제공" : "예보 확인 중";
@@ -1078,6 +1197,7 @@
 
     function renderGuide(date, today) {
       const island = selectedIsland();
+      if (island) syncGuideAddress();
       byId("guideDay").textContent = state.travelDate.replaceAll("-", ".");
       if (byId("shareFallback").dataset.trip !== state.selectedId + state.travelDate) byId("shareFallback").hidden = true;
       byId("shareGuide").disabled = !island;
@@ -1146,6 +1266,11 @@
     };
     function renderTravelGuide() {
       const date = selectedDateKey(), today = koreaDateKey();
+      const unavailable = [ ["날씨", state.weatherData], ["배편", state.ferryData] ]
+        .filter(([,data]) => data && (data.error || (data.forecastDate || data.baseDate) !== today))
+        .map(([label]) => label);
+      byId("dataNotice").hidden = !unavailable.length;
+      byId("dataReason").textContent = unavailable.join("·") + " 최신 자료를 받지 못했습니다.";
       byId("weatherStamp").textContent = snapshotStamp(state.weatherData);
       byId("ferryStamp").textContent = snapshotStamp(state.ferryData);
       renderGuide(date,today);
@@ -1365,9 +1490,9 @@
         els.officialDataList.innerHTML = '<p class="official-data-empty">이 섬의 한국관광공사 검색 결과가 없습니다.</p>';
         return;
       }
-      const searchUrl = `${publicConfig.publicSites.visitKoreaSearch}?keyword=${encodeURIComponent(record.keyword || island.name)}`;
+      const searchUrl = item => publicConfig.publicSites.visitKoreaSearch + "?keyword=" + encodeURIComponent(item.title || record.keyword || island.name);
       const ordered = [...items].sort((left, right) => contentTypeOrder(left.contentTypeId) - contentTypeOrder(right.contentTypeId));
-      els.officialDataList.innerHTML = ordered.map((item, index) => `<a class="official-data-item" href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer"><span>${index < 3 ? `추천 ${index + 1} · ` : ""}${escapeHtml(contentTypeLabel(item.contentTypeId))}</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.address || "주소 정보 없음")}</small></a>`).join("");
+      els.officialDataList.innerHTML = ordered.map(item => `<a class="official-data-item" href="${escapeHtml(searchUrl(item))}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(contentTypeLabel(item.contentTypeId))} · 관광정보 검색 ↗</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.address || "주소 정보 없음")}</small></a>`).join("");
     }
 
     function contentTypeOrder(value) {
@@ -1405,18 +1530,22 @@
         els.ferryDataList.innerHTML = `${noticeHtml}<p class="official-data-empty">${escapeHtml(formatApiDate(selectedDate))} 운항정보를 찾지 못했습니다. 선사에 직접 확인해 주세요.</p>`;
         return;
       }
-      const forecastHtml = forecasts.slice(0, 5).map((trip) => {
+      const byTime = (a,b) => (a.time || "").localeCompare(b.time || "");
+      const forecastRows = forecasts.sort(byTime).map((trip) => {
         const stops = parseFerryStops(trip.stops);
         const route = formatIslandFerryRoute(trip, island);
         const notice = trip.relation === "via"
           ? "표시 시간은 항로 출발시각"
           : stops.length > 2 ? ["중간 기항 있음", trip.note].filter(Boolean).join(" · ") : trip.note;
         return ferryTripHtml(trip.time, trip.ship, route, trip.state || "예보", notice, { trip, island });
-      }).join("");
-      const scheduleHtml = schedules.slice(0, 8).map((trip) => {
+      });
+      const forecastHtml = forecastRows.slice(0,5).join("") + (forecastRows.length > 5
+        ? `<details class="ferry-details"><summary>운항예보 ${forecastRows.length-5}건 더 보기</summary>${forecastRows.slice(5).join("")}</details>` : "");
+      const scheduleHtml = schedules.sort(byTime).map((trip) => {
         const notice = [trip.relation === "via" ? `${trip.targetStop || island.name} 경유 · 중간 기항시간 선사 확인` : trip.reason,
           trip.fetchedAt ? formatWeatherUpdated(trip.fetchedAt) + " 조회 · 변경 여부 선사 확인" : ""].filter(Boolean).join(" · ");
-        return ferryTripHtml(trip.time, trip.ship, `${trip.origin} → ${trip.destination}`, trip.state || "일정", notice, { trip, island });
+        const blocked = scheduleBlocked(record, selectedDate, trip);
+        return ferryTripHtml(trip.time, trip.ship, `${trip.origin} → ${trip.destination}`, blocked ? "운항 제한" : trip.state || "일정", notice, { trip, island, blocked });
       }).join("");
       const statusHtml = statuses.slice(0, 5).map((trip) => ferryTripHtml(trip.time, trip.ship, trip.port ? `${trip.port} 선착장` : `${island.name} 관련 항로`, trip.state || "이력", "")).join("");
       const reservationNote = forecasts.length || schedules.length ? "배편을 누르면 한국해운조합 예매 페이지가 새 탭에서 열립니다. 도착지와 날짜를 선택하고 잔여석을 확인해 주세요." : "운항이력은 실제 입·출항 상태 기록이며, 예약 가능한 배편 시간표와는 다릅니다.";
@@ -1462,15 +1591,15 @@
     }
 
     function ferryTripHtml(time, ship, route, stateText, reason, reservation = null) {
-      const alert = /비운|결항|통제|취소|미운항|운항불가|운휴|휴항|중단/.test(stateText);
+      const alert = reservation?.blocked || /매진|비운|결항|통제|취소|미운항|운항불가|운휴|휴항|중단/.test(stateText);
       const note = reason ? `${route} · ${reason}` : route;
       const departure = Date.parse(`${state.travelDate}T${time}:00+09:00`);
-      const canBook = reservation && departure > Date.now() && !alert && !/완료|운항중|출항중|입항중|휴항|중단|매진|운휴/.test(stateText);
+      const canBook = reservation && state.ferryData?.forecastDate === koreaDateKey() && departure > Date.now() && !alert && !/완료|운항중|출항중|입항중|휴항|중단|매진|운휴/.test(stateText);
       const body = `<span class="ferry-time">${escapeHtml(time || "--:--")}</span><span><strong>${escapeHtml(ship || "선박 정보 없음")}</strong><small>${escapeHtml(note || "항로 정보 없음")}</small>${canBook ? '<span class="ferry-reserve">KSA 바로 예매 ↗</span>' : ""}</span><span class="ferry-state${alert ? " alert" : ""}">${escapeHtml(stateText || "확인")}</span>`;
       if (!reservation) return `<div class="ferry-trip">${body}</div>`;
       const label = `${ship || "선박"} ${time || ""} ${route || ""} 예약 조회`;
       const contact = ferryContact(ship);
-      const keyword = String(reservation.island?.name || reservation.trip?.targetStop || "여수").replace("·백도", "");
+      const keyword = String(reservation.trip?.destination && reservation.trip?.relation === "endpoint" ? reservation.trip.destination : reservation.trip?.targetStop || reservation.island?.name || "여수").replace("·백도", "");
       const row = canBook
         ? `<a class="ferry-trip" href="${escapeHtml(publicConfig.publicSites.ferryReservation)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)} · 한국해운조합 새 탭">${body}</a>`
         : `<div class="ferry-trip">${body}</div>`;
@@ -1520,71 +1649,82 @@
     }
 
     function syncTravelDateRange() {
-      const todayKey = koreaInputDate().replaceAll("-", "");
-      const ferryDates = (Array.isArray(state.ferryData?.availableDates) ? state.ferryData.availableDates : []).filter((date) => date >= todayKey);
-      const weatherDates = [...new Set(Object.values(state.weatherData?.islands || {}).flatMap((record) => Array.isArray(record?.hourly) ? record.hourly.map((point) => point.date) : []))].filter((date) => date >= todayKey).sort();
-      const sharedDates = ferryDates.length && weatherDates.length ? ferryDates.filter((date) => weatherDates.includes(date)) : ferryDates.length ? ferryDates : weatherDates;
-      const available = sharedDates.filter((date) => /^\d{8}$/.test(date) && date >= todayKey);
-      if (available.length) {
-        state.availableTravelDates = available.slice(0, 3).map(apiDateToInput);
-        els.travelDate.min = state.availableTravelDates[0];
-        els.travelDate.max = state.availableTravelDates.at(-1);
-        if (!state.availableTravelDates.includes(state.travelDate)) {
-          state.travelDate = state.availableTravelDates[0];
-          els.travelDate.value = state.travelDate;
-        }
-      }
+      // A provider can omit a day. Keep the other provider's date and the user's selection.
+      state.availableTravelDates = [0,1,2].map(offset => koreaInputDate(offset));
+      els.travelDate.min = state.availableTravelDates[0];
+      els.travelDate.max = state.availableTravelDates.at(-1);
       renderTravelCalendar();
     }
 
-    function snapshotsMatchToday() {
-      const todayKey = koreaInputDate().replaceAll("-", "");
-      const ferryRetryAfter = Date.parse(state.ferryData?.retryAfter);
-      const ferryRetryDue = state.ferryData?.partial && Number.isFinite(ferryRetryAfter) && Date.now() >= ferryRetryAfter;
-      return state.ferryData?.forecastDate === todayKey && !ferryRetryDue && (state.weatherData?.forecastDate || state.weatherData?.baseDate) === todayKey && !state.weatherData?.partial;
+    function snapshotNeeds() {
+      const today = koreaDateKey();
+      const ferry = state.ferryData, weather = state.weatherData;
+      return {
+        ferry: ferry?.forecastDate !== today || !!(ferry.partial && Date.now() >= Date.parse(ferry.retryAfter)),
+        weather: (weather?.forecastDate || weather?.baseDate) !== today || !!weather.partial
+      };
     }
 
-    async function refreshSnapshotData() {
+    function snapshotsMatchToday() {
+      const needs = snapshotNeeds();
+      return !needs.weather && !needs.ferry;
+    }
+
+    let lastAttempt = 0;
+    async function refreshSnapshotData(withTour = false) {
       if (state.snapshotRefreshPromise) return state.snapshotRefreshPromise;
-      state.snapshotRefreshPromise = Promise.all([loadIslandCatalogue().then(loadActualWeatherMap), loadFerryData(), loadWeatherData()])
-        .finally(() => { state.snapshotRefreshPromise = null; });
+      lastAttempt = Date.now();
+      const needs = snapshotNeeds();
+      const jobs = [];
+      if (withTour) jobs.push(loadIslandCatalogue().then(loadActualWeatherMap));
+      if (needs.ferry) jobs.push(loadFerryData());
+      if (needs.weather) jobs.push(loadWeatherData());
+      byId("retryData").disabled = true;
+      byId("retryData").textContent = "확인 중…";
+      state.snapshotRefreshPromise = Promise.all(jobs).finally(() => {
+        state.snapshotRefreshPromise = null;
+        byId("retryData").disabled = false;
+        byId("retryData").textContent = "다시 확인";
+        if (state.currentKoreaDate !== koreaInputDate()) void checkKoreaDateRollover();
+      });
       return state.snapshotRefreshPromise;
     }
+    byId("retryData").onclick = () => refreshSnapshotData();
 
     async function checkKoreaDateRollover() {
       const today = koreaInputDate();
       const dateChanged = today !== state.currentKoreaDate;
       if (dateChanged) {
+        if (state.snapshotRefreshPromise) return;
         state.currentKoreaDate = today;
         state.travelDate = today;
-        state.availableTravelDates = [today, koreaInputDate(1), koreaInputDate(2)];
         els.travelDate.value = today;
-        els.travelDate.min = today;
-        els.travelDate.max = koreaInputDate(2);
-        renderTravelCalendar();
+        state.weatherData = state.ferryData = null;
+        syncTravelDateRange();
+        renderCards();
         renderWeatherMap();
         renderFerryData();
+        applyAutomaticFerryTimes();
+        showToast("날짜가 바뀌어 오늘 자료를 확인합니다.");
       }
-      if (dateChanged || !snapshotsMatchToday()) await refreshSnapshotData();
-      else renderTravelGuide();
-      if (dateChanged) showToast("날짜가 바뀌어 오늘 기준 날씨와 배편으로 갱신했습니다.");
-    }
-
-    function apiDateToInput(value) {
-      const text = String(value || "");
-      return /^\d{8}$/.test(text) ? `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}` : "";
+      if (dateChanged || (!snapshotsMatchToday() && Date.now() - lastAttempt >= 60000)) {
+        await refreshSnapshotData(dateChanged);
+      } else {
+        renderTravelGuide();
+        if (document.body.dataset.view === "planner") applyAutomaticFerryTimes();
+      }
     }
 
     function renderTravelCalendar() {
       const dates = state.availableTravelDates.length ? state.availableTravelDates : [koreaInputDate(), koreaInputDate(1), koreaInputDate(2)];
-      const first = dateParts(dates[0]);
+      const first = dateParts(state.travelDate);
       els.calendarMonth.textContent = first ? `${first.year}년 ${first.month}월` : "여행 날짜";
       els.calendarDays.innerHTML = dates.map((value) => {
         const parts = dateParts(value);
         if (!parts) return "";
         const weekday = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", weekday: "short" }).format(parts.date);
-        const relative = value === koreaInputDate() ? "오늘" : value === koreaInputDate(1) ? "내일" : `${parts.month}월`;
-        return `<button class="calendar-day" type="button" data-travel-date="${escapeHtml(value)}" aria-pressed="${value === state.travelDate}"><span>${escapeHtml(weekday)}</span><strong>${parts.day}</strong><small>${relative}</small></button>`;
+        const relative = value === koreaInputDate() ? "오늘" : value === koreaInputDate(1) ? "내일" : "모레";
+        return `<button class="calendar-day" type="button" data-travel-date="${escapeHtml(value)}" aria-pressed="${value === state.travelDate}"><span>${escapeHtml(weekday)}</span><strong>${parts.month}.${parts.day}</strong><small>${relative}</small></button>`;
       }).join("");
     }
 
@@ -1602,7 +1742,6 @@
       state.travelDate = value;
       els.travelDate.value = value;
       renderTravelCalendar();
-      state.lastAutoTimeSignature = "";
       renderCards();
       if (selectedIsland()) renderDetail();
       else renderTravelGuide();
@@ -1620,45 +1759,81 @@
 
     function applyAutomaticFerryTimes() {
       const island = selectedIsland();
-      if (!island || !state.ferryData || state.ferryData.error) return;
-      const record = state.ferryData.islands?.[island.id];
-      const availability = ferryAvailability(record, selectedDateKey());
-      const signature = `${island.id}:${selectedDateKey()}`;
-      if (state.manualTrip && state.manualTrip !== signature) state.manualTrip = "";
-      if (state.timeSource === "schedule" && state.lastAutoTimeSignature !== signature) {
-        els.arrivalTime.value = els.arrivalTime.defaultValue;
-        els.lastFerryTime.value = els.lastFerryTime.defaultValue;
-        state.timeSource = "manual";
-        renderTimePickerState();
-        calculateStay();
+      const date = selectedDateKey();
+      const signature = (island?.id || state.selectedId || "geumodo") + ":" + date;
+      const picker = byId("roundChoice");
+      if (state.plannerKey !== signature) {
+        state.plannerKey = signature;
+        state.manualTrip = "";
+        state.chosenPair = "";
+        state.timeSource = "example";
+        for (const input of [els.arrivalTime, els.lastFerryTime]) input.value = input.defaultValue;
+        els.sailingMinutes.value = "60";
       }
+      const record = state.ferryData?.islands?.[island?.id];
+      const road = record?.ferryRequired === false;
+      const today = koreaDateKey();
+      const current = state.ferryData?.forecastDate === today;
+      const after = date === today ? new Date(Date.now()+32400000).toISOString().slice(11,16) : "";
+      const pairs = current && date >= today ? roundTrips(record, date, after) : [];
+      state.pairs = pairs;
+      const key = p => JSON.stringify([p.origin,p.destination,p.inbound,p.outbound]);
+      const choice = pairs.find(p => key(p) === state.chosenPair) || pairs[0];
+      picker.replaceChildren(new Option("직접 입력", ""));
+      for (const p of pairs) picker.add(new Option(p.origin+" ↔ "+p.destination+" · "+p.inbound+" → "+p.outbound,key(p)));
+      byId("autoTrip").disabled = !pairs.length;
+      picker.disabled = !pairs.length;
+      state.road = road;
+      els.sailingMinutes.disabled = road;
+      byId("planToFerry").disabled = !island || road;
+      byId("goLabel").textContent = road ? "섬 도착" : "가는 배 출항";
+      byId("backLabel").textContent = road ? "섬 출발" : "돌아오는 배 출항";
+      byId("bufferLabel").textContent = road ? "출발 준비 여유" : "선착장 도착 여유";
+      state.activePair = null;
       if (state.manualTrip === signature) {
-        els.timeDataHint.textContent = "직접 입력한 시각으로 계산합니다.";
-        return;
-      }
-      if (record?.ferryRequired === false) {
-        els.timeDataHint.textContent = "이 섬은 육로·도보 접근이 가능해 배편 자동 계산을 사용하지 않습니다.";
-        return;
-      }
-      const suggested = suggestFerryTimes(record, selectedDateKey());
-      if (!suggested.inbound || !suggested.outbound) {
-        els.timeDataHint.textContent = `${availability.label} · 예시 시각입니다. 실제 왕복 출항시각을 직접 입력하세요.`;
-        return;
-      }
-      if (state.lastAutoTimeSignature !== signature) {
-        els.arrivalTime.value = suggested.inbound;
-        els.lastFerryTime.value = suggested.outbound;
-        state.lastAutoTimeSignature = signature;
+        els.timeDataHint.textContent = "직접 입력한 시각입니다. 실제 이동 가능 여부는 별도로 확인하세요.";
+      } else if (choice) {
         state.timeSource = "schedule";
+        state.activePair = choice;
+        picker.value = key(choice);
+        els.arrivalTime.value = choice.inbound;
+        els.lastFerryTime.value = choice.outbound;
+        els.timeDataHint.textContent = choice.origin+" ↔ "+choice.destination+" · 시간표 기준 "+pairs.length+"가지 조합입니다. 운항 확정이 아니며 편도 소요 시간은 직접 맞춰 주세요.";
+      } else {
+        if (state.timeSource === "schedule") {
+          for (const input of [els.arrivalTime,els.lastFerryTime]) input.value = input.defaultValue;
+        }
+        state.timeSource = "example";
+        const reason = road ? "육로·도보 접근 · 항해시간은 제외합니다." :
+          !state.ferryData ? "배편 확인 중입니다." : !current ? "오늘 갱신된 시간표가 없습니다." :
+          ferryAvailability(record,date).label + " · 남은 왕복편을 연결할 수 없습니다.";
+        els.timeDataHint.textContent = reason+" 아래는 계산 예시입니다. 실제 시각을 입력하세요.";
       }
-      els.timeDataHint.textContent = `공식 시간표 출항 기준 자동 제안 ${suggested.inbound} → ${suggested.outbound} · 도착시각은 항해시간에 따라 달라집니다.`;
       renderTimePickerState();
       calculateStay();
     }
+    byId("roundChoice").onchange = event => {
+      state.chosenPair = event.target.value;
+      if (!state.chosenPair) return preserveManualTrip();
+      state.manualTrip = "";
+      applyAutomaticFerryTimes();
+    };
+    byId("autoTrip").onclick = () => {
+      state.manualTrip = state.chosenPair = "";
+      applyAutomaticFerryTimes();
+    };
+    byId("planToFerry").onclick = () => byId("jumpFerry").click();
 
 
     const viewNames = { weather: "여수 섬 여행", planner: "여행 계산", tags: "섬 찾기", season: "시즌·스탬프", map: "주변 지도", detail: "섬 상세" };
     const viewHashes = { weather: "islandWeather", planner: "planner", tags: "browse-title", season: "season", map: "map", detail: "detail" };
+    function syncGuideAddress() {
+      if (!state.selectedId || location.protocol === "file:") return;
+      const url = new URL(location.href);
+      url.searchParams.set("island", state.selectedId);
+      url.searchParams.set("day", state.travelDate);
+      if (url.href !== location.href) history.replaceState(null, "", url);
+    }
     function closeFeatureMenu(restoreFocus = false) {
       document.getElementById("featureMenu").hidden = true;
       document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
@@ -1667,6 +1842,8 @@
     function showView(view, updateHistory = true, focus = true) {
       if (!viewNames[view]) view = "weather";
       document.body.dataset.view = view;
+      if (updateHistory) els.toast.classList.remove("show");
+      if (view === "planner") applyAutomaticFerryTimes();
       if (view === "detail" && selectedIsland()) renderDetail();
       document.getElementById("screenTitle").textContent = viewNames[view];
       document.querySelectorAll(".feature-menu [data-view-link], .quick-nav [data-view-link]").forEach((button) => {
@@ -1675,7 +1852,7 @@
       });
       closeFeatureMenu();
       if (updateHistory && location.hash !== "#" + viewHashes[view]) history.pushState(null, "", "#" + viewHashes[view]);
-      if (view === "map") {
+      if (view === "map" && selectedIsland()) {
         const frame = document.getElementById("menuMapFrame");
         const target = publicConfig.endpoints.mapPage + (state.selectedId ? "?island=" + encodeURIComponent(state.selectedId) : "");
         if (frame.getAttribute("src") !== target) frame.src = target;
@@ -1706,19 +1883,27 @@
       document.addEventListener("click", (event) => { if (!menu.contains(event.target) && !toggle.contains(event.target)) closeFeatureMenu(); });
       document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !menu.hidden) closeFeatureMenu(true); });
       menu.addEventListener("focusout", () => setTimeout(() => { if (!menu.contains(document.activeElement) && document.activeElement !== toggle) closeFeatureMenu(); }, 0));
-      const fromHash = () => showView(Object.keys(viewHashes).find((key) => viewHashes[key] === location.hash.slice(1)) || "weather", false, false);
-      window.addEventListener("popstate", fromHash);
+      const fromHash = () => {
+        const params = new URLSearchParams(location.search);
+        const islandId = params.get("island"), day = params.get("day");
+        if (ISLANDS.length && (islandId !== state.selectedId || day !== state.travelDate)) {
+          if (ISLANDS.some(item => item.id === islandId)) state.selectedId = islandId;
+          selectTravelDate(state.availableTravelDates.includes(day) ? day : koreaInputDate(), false);
+        }
+        showView(Object.keys(viewHashes).find(key => viewHashes[key] === location.hash.slice(1)) || "weather", false, false);
+      };
       window.addEventListener("hashchange", fromHash);
       document.getElementById("screenIsland").addEventListener("change", (event) => {
         byId("shareFallback").hidden = true;
         state.selectedId = event.target.value;
-        state.lastAutoTimeSignature = "";
         renderDetail();
         if (document.body.dataset.view === "map") showView("map", false, false);
       });
       fromHash();
     }
 
+    // Same-origin map frames can use this page's live list without an extra API call or disk storage.
+    window.seomuroMapIslands = () => ISLANDS.map(({id,name,location,note}) => ({id,name,location,note}));
     function openMap() {
       const island = selectedIsland();
       if (!island) return;
@@ -1733,31 +1918,81 @@
       els.mapFrame.src = "about:blank";
     }
 
-    function calculateStay() {
-      const [arrivalHour, arrivalMinute] = els.arrivalTime.value.split(":").map(Number);
-      const [returnHour, returnMinute] = els.lastFerryTime.value.split(":").map(Number);
-      const buffer = Number(els.safetyBuffer.value);
-      const sailing = Number(els.sailingMinutes.value);
-      let arrival = arrivalHour * 60 + arrivalMinute;
-      let departure = returnHour * 60 + returnMinute;
-      if (!Number.isFinite(arrival) || !Number.isFinite(departure) || departure <= arrival) {
-        els.stayResult.classList.add("caution");
-        els.stayTime.textContent = "시간 확인";
-        els.stayMessage.textContent = "당일 여행 기준으로 가는 배와 돌아오는 배의 출항시각을 순서대로 입력하세요.";
-        return;
+    function renderStayForecast(plan) {
+      const panel = byId("stayForecast");
+      panel.hidden = true;
+      if (!plan?.usable || !selectedIsland() || state.timeSource === "example") return "";
+      panel.hidden = false;
+      const data = state.weatherData;
+      const hours = data?.islands?.[state.selectedId]?.hourly;
+      const forecast = data?.forecastDate === koreaDateKey() && stayForecast(hours, selectedDateKey(), plan);
+      if (!forecast) {
+        panel.textContent = !data || data.preview ? "체류 시간대 예보 확인 중" : "체류 시간대에 해당하는 예보가 없습니다.";
+        return "";
       }
-      const usable = departure - arrival - buffer - sailing;
-      els.bufferText.textContent = `${buffer}분`;
-      els.stayResult.classList.toggle("caution", usable < 120);
-      if (usable <= 0) {
-        els.stayTime.textContent = "시간 부족";
-        els.stayMessage.textContent = "출항시각·항해시간·복귀 여유를 다시 확인하세요";
-        return;
-      }
-      const returnBy = (departure - buffer) % (24 * 60);
-      els.stayTime.textContent = `${Math.floor(usable / 60)}시간 ${String(usable % 60).padStart(2, "0")}분`;
-      els.stayMessage.textContent = `편도 ${sailing}분 가정 · ${String(Math.floor(returnBy / 60)).padStart(2, "0")}:${String(returnBy % 60).padStart(2, "0")}까지 선착장 복귀 권장`;
+      const {temperature, rain, wind, span} = forecast;
+      const metrics = [];
+      if (temperature) metrics.push(temperature[0] === temperature[1] ? temperature[0]+"°C" : temperature.join("~")+"°C");
+      if (rain) metrics.push("최대 강수확률 "+rain.percent+"%"+(rain.percent ? " ("+rain.time+")" : ""));
+      if (wind !== null) metrics.push("최대 풍속 "+wind+"m/s");
+      const label = document.createElement("strong");
+      label.textContent = "체류 중 예보 · "+span;
+      panel.replaceChildren(label, metrics.join(" · "));
+      return label.textContent+" · "+metrics.join(" · ");
     }
+    function calculateStay() {
+      const start = els.arrivalTime.value, end = els.lastFerryTime.value;
+      const buffer = Number(els.safetyBuffer.value);
+      const sailing = state.road ? 0 : Number(els.sailingMinutes.value);
+      const plan = stayPlan(start, end, sailing, buffer);
+      const forecastText = renderStayForecast(plan);
+      const timeline = byId("timeline");
+      timeline.hidden = true;
+      byId("planFallback").hidden = true;
+      byId("copyPlan").disabled = !plan?.usable || !selectedIsland() || state.timeSource === "example";
+      els.bufferText.textContent = buffer+"분";
+      els.stayResult.classList.toggle("caution", !plan || plan.usable < 120);
+      if (!plan?.usable) {
+        els.stayTime.textContent = plan ? "시간 부족" : "시간 확인";
+        els.stayMessage.textContent = plan ? "이동시간과 복귀 여유를 뺀 뒤 남는 시간이 없습니다." : "같은 날의 시작과 종료 시각을 순서대로 입력하세요.";
+        return;
+      }
+      const rows = state.road ? [["섬 도착",start],["출발 준비",plan.returnBy],["섬 출발",end]] :
+        [["가는 배",start],["도착 예상",plan.arrival],["복귀 권장",plan.returnBy],["오는 배",end]];
+      timeline.classList.toggle("road", !!state.road);
+      timeline.innerHTML = rows.map(([label,time])=>"<div><dt>"+label+"</dt><dd>"+time+"</dd></div>").join("");
+      timeline.hidden = false;
+      const duration = Math.floor(plan.usable / 60)+"시간 "+String(plan.usable % 60).padStart(2,"0")+"분";
+      const source = state.timeSource === "schedule" ? "시간표 기준" : state.timeSource === "manual" ? "직접 입력" : "예시";
+      els.stayTime.textContent = duration;
+      els.stayMessage.textContent = source+" · "+(state.road ? "출발 준비 " : "편도 "+sailing+"분 가정 · 복귀 여유 ")+buffer+"분 제외";
+      const url = new URL(location.pathname, location.origin);
+      url.searchParams.set("island",state.selectedId);
+      url.searchParams.set("day",state.travelDate);
+      const pair = state.activePair;
+      state.planText = [
+        "섬으로 | "+(selectedIsland()?.name || "")+" · "+state.travelDate+" (한국시간)",
+        pair ? pair.origin+" ↔ "+pair.destination : "",
+        rows.map(([label,time])=>time+" "+label).join(" → "),
+        "예상 체류 "+duration+" · "+els.stayMessage.textContent,
+        forecastText ? forecastText + " (기상청 · "+formatWeatherUpdated(state.weatherData.generatedAt)+" 조회)" : "",
+        state.road ? "" : "예매 내역이 아닙니다. 실제 운항과 승선 시각은 선사에 확인하세요.",
+        "날씨와 교통 확인: "+url.href
+      ].filter(Boolean).join("\n");
+    }
+    byId("copyPlan").onclick = async () => {
+      const text = state.planText;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("동행에게 보낼 일정을 복사했습니다.");
+      } catch {
+        const field = byId("planFallback");
+        field.value = text;
+        field.hidden = false;
+        field.select();
+        showToast("아래 일정을 길게 눌러 복사하세요.");
+      }
+    };
 
     function renderSeason() {
       els.seasonList.innerHTML = ISLANDS.map((island) => `<div class="season-item"><strong>${escapeHtml(island.season)}</strong><span>${escapeHtml(island.name)} · ${escapeHtml(island.seasonNote)}</span></div>`).join("");
@@ -1765,22 +2000,48 @@
 
 
     function renderStamps() {
-      els.stampGrid.innerHTML = ISLANDS.map((island) => `<div class="stamp ${state.stamps.has(island.id) ? "done" : ""}" title="${escapeHtml(island.name)} 방문 ${state.stamps.has(island.id) ? "완료" : "미기록"}">${escapeHtml(island.name)}</div>`).join("");
+      els.stampGrid.replaceChildren(...ISLANDS.map(island => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = state.stamps.has(island.id) ? "stamp done" : "stamp";
+        button.textContent = island.name;
+        button.setAttribute("aria-pressed", String(state.stamps.has(island.id)));
+        button.onclick = () => {
+          const index = ISLANDS.indexOf(island);
+          toggleStamp(island);
+          els.stampGrid.children[index]?.focus({preventScroll:true});
+        };
+        return button;
+      }));
+      els.resetStamps.disabled = !state.stamps.size;
       const count = ISLANDS.filter(item => state.stamps.has(item.id)).length;
       const total = ISLANDS.length;
       const badge = count >= total && total ? ["🏆", "여수 섬 마스터"] : count >= 5 ? ["🧭", "다도해 여행자"] : count >= 3 ? ["⛵", "섬 탐험가"] : ["🌊", "첫 배지를 향해"];
       const next = count < 3 ? `섬 탐험가까지 ${3 - count}곳` : count < 5 ? `다도해 여행자까지 ${5 - count}곳` : count < total ? `전체 완주까지 ${total - count}곳` : "모든 섬 방문 기록 완료";
       els.badgeShelf.innerHTML = `<span class="badge-mark" aria-hidden="true">${badge[0]}</span><span><strong>${escapeHtml(badge[1])}</strong><small>${count}/${total}곳 · ${escapeHtml(next)}</small></span>`;
-      if (ISLANDS.length) renderDetail();
+      updateStampButtons();
     }
 
+    function updateStampButtons() {
+      const island = selectedIsland();
+      if (!island) return;
+      const visited = state.stamps.has(island.id);
+      els.stampCurrent.textContent = island.name + (visited ? " 기록 취소" : " 방문 기록");
+      els.stampIsland.textContent = visited ? "방문 기록 취소" : "방문 스탬프";
+    }
     function stampCurrentIsland() {
       const island = selectedIsland();
       if (!island) return;
-      state.stamps.add(island.id);
-      try { localStorage.setItem("seomuro-stamps", JSON.stringify([...state.stamps])); } catch {}
+      toggleStamp(island);
+    }
+    function toggleStamp(island) {
+      const visited = state.stamps.has(island.id);
+      if (visited) state.stamps.delete(island.id);
+      else state.stamps.add(island.id);
+      let saved = true;
+      try { localStorage.setItem("seomuro-stamps", JSON.stringify([...state.stamps])); } catch { saved = false; }
       renderStamps();
-      showToast(`${island.name} 방문 스탬프를 기록했습니다.`);
+      showToast(saved ? island.name + (visited ? " 방문 기록을 취소했습니다." : " 방문을 기록했습니다.") : "브라우저 저장이 차단되어 현재 화면에만 반영됩니다.");
     }
 
     function showToast(message) {
@@ -1798,10 +2059,10 @@
     [[els.operationFilter, "operationFilter"], [els.companionFilter, "companion"], [els.walkingFilter, "walking"]].forEach(([control, key]) => {
       control.addEventListener("change", () => { state[key] = control.value; renderCards(); });
     });
-    [els.arrivalTime, els.lastFerryTime, els.safetyBuffer, els.sailingMinutes].forEach((control) => {
-      control.addEventListener("input", () => { if (control === els.arrivalTime || control === els.lastFerryTime) state.timeSource = "manual"; renderTimePickerState(); calculateStay(); });
-      control.addEventListener("change", () => { if (control === els.arrivalTime || control === els.lastFerryTime) state.timeSource = "manual"; renderTimePickerState(); calculateStay(); });
-    });
+    for (const control of [els.safetyBuffer, els.sailingMinutes]) {
+      control.addEventListener("input", calculateStay);
+      control.addEventListener("change", calculateStay);
+    }
     els.travelDate.addEventListener("change", () => {
       selectTravelDate(els.travelDate.value);
     });
@@ -1810,19 +2071,24 @@
       if (button) selectTravelDate(button.dataset.travelDate);
     });
     function preserveManualTrip() {
-      state.manualTrip = `${state.selectedId}:${selectedDateKey()}`;
+      state.manualTrip = state.plannerKey;
+      state.timeSource = "manual";
+      state.activePair = null;
+      byId("roundChoice").value = "";
       els.timeDataHint.textContent = "직접 입력한 시각으로 계산합니다.";
+      renderTimePickerState();
+      calculateStay();
     }
-    for (const input of [els.arrivalTime, els.lastFerryTime]) input.addEventListener("input", preserveManualTrip);
+    for (const input of [els.arrivalTime, els.lastFerryTime]) {
+      input.addEventListener("input", preserveManualTrip);
+      input.addEventListener("change", preserveManualTrip);
+    }
     document.querySelectorAll(".time-quick").forEach((group) => group.addEventListener("click", (event) => {
       const button = event.target.closest("[data-time]");
       const input = document.getElementById(group.dataset.timeTarget || "");
       if (!button || !input) return;
       input.value = button.dataset.time;
       preserveManualTrip();
-      state.timeSource = "manual";
-      renderTimePickerState();
-      calculateStay();
     }));
     els.nearbyMap.addEventListener("click", openMap);
     els.closeMap.addEventListener("click", closeMap);
@@ -1834,8 +2100,10 @@
     els.stampIsland.addEventListener("click", stampCurrentIsland);
     els.stampCurrent.addEventListener("click", stampCurrentIsland);
     els.resetStamps.addEventListener("click", () => {
+      if (!state.stamps.size || !confirm("이 브라우저의 방문 기록 전체를 지울까요? 지운 기록은 복구할 수 없습니다.")) return;
+      try { localStorage.removeItem("seomuro-stamps"); }
+      catch { return showToast("저장된 기록을 지울 수 없습니다. 브라우저 설정을 확인하세요."); }
       state.stamps.clear();
-      try { localStorage.removeItem("seomuro-stamps"); } catch {}
       renderStamps();
       showToast("이 브라우저의 스탬프 기록을 초기화했습니다.");
     });
@@ -1844,10 +2112,12 @@
     syncResponsiveDetails();
     responsiveDetailsQuery.addEventListener?.("change", () => syncResponsiveDetails());
     renderTravelCalendar();
-    renderTimePickerState();
-    calculateStay();
-    refreshSnapshotData();
-    setInterval(checkKoreaDateRollover, 5 * 60 * 1000);
+    applyAutomaticFerryTimes();
+    refreshSnapshotData(true);
+    setInterval(() => { if (!document.hidden) checkKoreaDateRollover(); }, 60 * 1000);
+    window.addEventListener("online", () => {
+      if (!state.snapshotRefreshPromise) refreshSnapshotData(!ISLANDS.length);
+    });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkKoreaDateRollover(); });
     window.addEventListener("focus", checkKoreaDateRollover);
     if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 2.25 } });

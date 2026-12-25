@@ -121,11 +121,11 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
           const rows = asArray(payload.response.body?.items?.item).filter(item =>
             item.psnshp_nm === shipName && (!item.rlvt_ymd || String(item.rlvt_ymd).replaceAll("-", "") === date)
           ).map(item => ({ _date: date, psnshp_nm: shipName, sail_tm: item.sail_tm,
-            oport_nm: item.oport_nm, dest_nm: item.dest_nm, nvg_seawy_nm: item.nvg_seawy_nm, lcns_seawy_nm: item.lcns_seawy_nm }));
+            oport_nm: item.oport_nm, dest_nm: item.dest_nm, nvg_seawy_nm: item.nvg_seawy_nm, lcns_seawy_nm: item.lcns_seawy_nm,
+            nvg_stts_nm: item.nvg_stts_nm, nvg_se_nm: item.nvg_se_nm, cntrl_rsn_nm: item.cntrl_rsn_nm,
+            nnavi_rsn_nm: item.nnavi_rsn_nm, cnls_etc_rsn: item.cnls_etc_rsn }));
           if (rows.length) scheduleCache.push({ date, ship: shipName, fetchedAt: now.toISOString(), rows });
-          const originals = asArray(payload.response.body?.items?.item);
-          allSchedules.push(...originals.filter(item => item.psnshp_nm === shipName &&
-            (!item.rlvt_ymd || String(item.rlvt_ymd).replaceAll("-", "") === date)).map(item => ({ ...item, _date: date })));
+          allSchedules.push(...rows.map(item => ({ ...item, _saved: now.toISOString() })));
         }
       } catch (error) {
         markFailed("schedule", error);
@@ -168,8 +168,8 @@ async function refreshFerryData({ root, env, now, request, pause, logger }) {
   for (const [id, island] of Object.entries(apiConfig.islands)) {
     ferryResult.islands[id] = {
       ferryRequired: island.ferryRequired,
-      forecast: island.ferryRequired ? limitPerDate(relevantForecasts.filter((item) => matchesForecastStops(item, island.ferryStops)).map((item) => normalizeForecast(item, island.ferryStops)), 8) : [],
-      schedule: island.ferryRequired ? limitPerDate(allSchedules.filter((item) => matchesScheduleIsland(item, island.ferryStops)).map((item) => normalizeSchedule(item, island.ferryStops)), 8) : [],
+      forecast: island.ferryRequired ? orderedTrips(relevantForecasts.filter((item) => matchesForecastStops(item, island.ferryStops)).map((item) => normalizeForecast(item, island.ferryStops))) : [],
+      schedule: island.ferryRequired ? orderedTrips(allSchedules.filter((item) => matchesScheduleIsland(item, island.ferryStops)).map((item) => normalizeSchedule(item, island.ferryStops))) : [],
       status: island.ferryRequired ? latestStatuses.filter((item) => matchesStatusIsland(item, island.ferryStops)).map((item) => ({ ...normalizeStatus(item), date: statusDate })).slice(0, 5) : []
     };
   }
@@ -393,16 +393,17 @@ function normalizeStatus(item) {
 }
 
 function asArray(value) { return Array.isArray(value) ? value : value ? [value] : []; }
-function limitPerDate(items, limit) {
-  const counts = new Map();
-  return items.filter((item) => {
-    const count = counts.get(item.date) || 0;
-    if (count >= limit) return false;
-    counts.set(item.date, count + 1);
-    return true;
-  });
+function orderedTrips(items) {
+  return [...new Map(items.map(row => [JSON.stringify(row), row])).values()]
+    .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 }
-function formatTime(value) { const text = String(value || "").padStart(4, "0"); return `${text.slice(0, 2)}:${text.slice(2, 4)}`; }
+function formatTime(value) {
+  if (value === 0) return "00:00";
+  const text = String(value ?? "").trim().replace(/^(\d{1,2}):(\d{2})(?::\d{2})?$/, "$1$2");
+  if (!/^\d{3,4}$/.test(text)) return "--:--";
+  const clock = text.padStart(4, "0");
+  return /^(?:[01]\d|2[0-3])[0-5]\d$/.test(clock) ? clock.slice(0,2) + ":" + clock.slice(2) : "--:--";
+}
 function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 function toKoreaDate(date) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(date).replaceAll("-", ""); }
 function koreaDateRange(days, now = new Date()) { return Array.from({ length: days }, (_, index) => toKoreaDate(new Date(now.getTime() + index * 86_400_000))); }

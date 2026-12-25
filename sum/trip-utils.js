@@ -50,16 +50,68 @@ export function ferryAvailability(record, date) {
   return status("unknown", "선사 확인", "운항 상태를 확정할 수 없습니다.", false);
 }
 
-export function suggestFerryTimes(record, date) {
-  if (!record || record.ferryRequired === false) return { inbound: "", outbound: "", source: "none", exact: false };
-  const schedules = dateTrips(record.schedule, date).filter((trip) => trip.relation === "endpoint" && validTime(trip.time) && !BLOCKED_STATE.test(trip.state));
-  const inbound = schedules.filter((trip) => matchesStop(trip.destination, trip.targetStop) && !matchesStop(trip.origin, trip.targetStop));
-  const outbound = schedules.filter((trip) => matchesStop(trip.origin, trip.targetStop) && !matchesStop(trip.destination, trip.targetStop));
+export function scheduleBlocked(record, date, trip) {
+  if (BLOCKED_STATE.test(trip.state) || BLOCKED_STATE.test(trip.reason)) return true;
+  return dateTrips(record?.forecast, date).some(f => f.ship && f.ship === trip.ship &&
+    f.time === trip.time && BLOCKED_STATE.test(f.state));
+}
+
+// Only connect exact reversed endpoints. Two ports on one island are not interchangeable.
+export function roundTrips(record, date, after = "") {
+  if (!record || record.ferryRequired === false || ferryAvailability(record, date).level === "blocked") return [];
+  const port = value => String(value || "").replace(/\s+/g, "");
+  const rows = dateTrips(record.schedule, date).filter(t =>
+    t.relation === "endpoint" && validTime(t.time) && t.time > after &&
+    port(t.origin) && port(t.destination) && port(t.origin) !== port(t.destination) &&
+    !scheduleBlocked(record, date, t) && !/출항중|운항중|완료/.test(t.state)
+  );
+  const pairs = new Map();
+  for (const go of rows) {
+    if (port(go.destination) !== port(go.targetStop)) continue;
+    for (const back of rows) {
+      if (back.time <= go.time || port(back.origin) !== port(back.targetStop) ||
+          port(back.destination) !== port(go.origin) || port(back.origin) !== port(go.destination)) continue;
+      const key = JSON.stringify([go.origin,go.destination,go.time,back.time]);
+      pairs.set(key, { origin: go.origin, destination: go.destination, inbound: go.time, outbound: back.time });
+    }
+  }
+  const duration = p => minutes(p.outbound) - minutes(p.inbound);
+  return [...pairs.values()].sort((a,b) => duration(b) - duration(a) || a.inbound.localeCompare(b.inbound));
+}
+
+export function suggestFerryTimes(record, date, after = "") {
+  const first = roundTrips(record, date, after)[0];
+  return { inbound: first?.inbound || "", outbound: first?.outbound || "", source: first ? "schedule" : "none", exact: false };
+}
+
+function minutes(time) {
+  return Number(time.slice(0,2)) * 60 + Number(time.slice(3));
+}
+
+export function stayPlan(start, end, sailing, buffer) {
+  if (!validTime(start) || !validTime(end) || end <= start || !Number.isInteger(sailing) || sailing < 0 ||
+      !Number.isInteger(buffer) || buffer < 0) return null;
+  const arrival = minutes(start) + sailing;
+  const returnBy = minutes(end) - buffer;
+  const hhmm = n => [Math.floor(n/60), n%60].map(x=>String(x).padStart(2,"0")).join(":");
+  if (arrival >= returnBy) return { usable: 0 };
+  return { usable: returnBy - arrival, arrival: hhmm(arrival), returnBy: hhmm(returnBy) };
+}
+
+export function stayForecast(hourly, day, plan) {
+  if (!Array.isArray(hourly) || !plan?.usable) return null;
+  const points = hourly.filter(p => p.date === day && validTime(p.time) &&
+    p.time >= plan.arrival && p.time <= plan.returnBy).sort((a,b) => a.time.localeCompare(b.time));
+  const valid = key => points.filter(p => Number.isFinite(p[key]));
+  const temps = valid("temperature").map(p => p.temperature);
+  const wind = valid("wind").map(p => p.wind);
+  const peak = valid("rainChance").sort((a,b) => b.rainChance - a.rainChance)[0];
+  if (!temps.length && !peak && !wind.length) return null;
   return {
-    inbound: earliest(inbound.map((trip) => trip.time)),
-    outbound: latest(outbound.map((trip) => trip.time)),
-    source: inbound.length || outbound.length ? "schedule" : "none",
-    exact: false
+    span: points.length === 1 ? points[0].time : points[0].time+"~"+points.at(-1).time,
+    temperature: temps.length ? [Math.min(...temps), Math.max(...temps)] : null,
+    rain: peak ? { percent:peak.rainChance, time:peak.time } : null,
+    wind: wind.length ? Math.max(...wind) : null
   };
 }
 
@@ -81,24 +133,6 @@ function status(level, label, description, potentiallyAvailable) {
   return { level, label, description, potentiallyAvailable };
 }
 
-function normalizeStop(value) {
-  return String(value || "").replace(/\s+/g, "").replace(/\(.+\)$/, "");
-}
-
-function matchesStop(value, stop) {
-  const left = normalizeStop(value);
-  const right = normalizeStop(stop);
-  return Boolean(left && right && (left === right || left.startsWith(right) || right.startsWith(left)));
-}
-
 function validTime(value) {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
-}
-
-function earliest(values) {
-  return values.filter(validTime).sort()[0] || "";
-}
-
-function latest(values) {
-  return values.filter(validTime).sort().at(-1) || "";
 }
