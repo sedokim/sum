@@ -26,6 +26,7 @@ test("Yeosu uses legal district codes across all pages", async () => {
   const result = await getTourIslands({ fetchImpl: async (url) => {
     if (!url.pathname.includes("areaBasedList2")) return reply([]);
     const params = url.searchParams;
+    assert.equal(params.get("numOfRows"), "1000");
     assert.equal(params.get("lDongRegnCd"), "12");
     assert.equal(params.get("lDongSignguCd"), "130");
     assert.ok(!params.has("areaCode") && !params.has("sigunguCode"));

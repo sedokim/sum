@@ -42,7 +42,8 @@ async function loadAreaMatches(fetchImpl) {
   async function getPage(pageNo) {
     // Yeosu records now use legal district codes. Legacy area filters omit most islands.
     const areaPayload = await request(buildApiUrl("tourApi", "areaBased", {
-      numOfRows: 300, pageNo, areaCode: null, sigunguCode: null,
+      // Fit the current Yeosu catalogue in one round trip; retain pagination for capped responses.
+      numOfRows: 1000, pageNo, areaCode: null, sigunguCode: null,
       lDongRegnCd: "12", lDongSignguCd: "130"
     }, env));
     return areaPayload.response.body;

@@ -214,7 +214,7 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
   // Overlap network latency, but pace starts even on fast responses.
   const pendingGrids = [...grids.values()];
   let nextStart = 0;
-  await Promise.all(Array.from({ length: Math.min(6, pendingGrids.length) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(7, pendingGrids.length) }, async () => {
     while (pendingGrids.length) {
       const { grid, targets } = pendingGrids.shift();
       const nowMs = Date.now();

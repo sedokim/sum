@@ -107,7 +107,7 @@ test("one failed KMA grid leaves other islands available and marks the snapshot 
     assert.equal(results.weather.value.partial, true);
     assert.ok(results.weather.value.unavailableIslands.length > 0);
     assert.ok(Object.keys(results.weather.value.islands).length > 0);
-    assert.ok(peak > 3 && peak <= 6);
+    assert.equal(peak, 7);
   });
 });
 
