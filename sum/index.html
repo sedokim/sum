@@ -1170,7 +1170,8 @@
           calculateStay();
           try {
             const full = await fetchApiJson(endpoint);
-            if (full?.islands?.geumodo && full.forecastDate === payload.forecastDate) state.weatherData = full;
+            if (full?.islands && full.forecastDate === payload.forecastDate &&
+                Object.keys(payload.islands).every(id => full.islands[id])) state.weatherData = full;
           } finally {
             if (state.weatherData === payload) payload.preview = false;
           }

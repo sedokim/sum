@@ -1,7 +1,8 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { execFile, fork } from "node:child_process";
+import { execFile } from "node:child_process";
+import { refreshSnapshots as buildSnapshots } from "./refresh-tour-data.mjs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { getTourIslands } from "./tour-island-service.js";
@@ -24,7 +25,11 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
   const ensureDailySnapshot = createDailySnapshotRefresher({ readSnapshot, runRefresh: async kind => {
     if (kind !== "weather") return runSnapshotRefresh(kind);
     try {
-      await runSnapshotRefresh(kind, payload => firstWeather?.resolve(payload));
+      await runSnapshotRefresh(kind, payload => {
+        if (!firstWeather) return;
+        firstWeather.latest = payload;
+        firstWeather.resolve(payload);
+      });
     } finally {
       firstWeather?.resolve(null);
       firstWeather = null;
@@ -40,7 +45,7 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
         firstWeather = null;
       }
     });
-    return { preview: gate.promise, complete };
+    return { preview: gate.latest ? Promise.resolve(gate.latest) : gate.promise, complete };
   }
   if (warmWeather && refreshSnapshots) {
     void refreshWeather().complete.catch(() => console.warn("Weather warmup failed"));
@@ -201,16 +206,10 @@ function snapshotIsCurrent(kind, payload, today) {
 
 async function executeSnapshotRefresh(kind, onPreview) {
   if (kind === "weather") {
-    return new Promise((resolve, reject) => {
-      const child = fork(path.join(ROOT, "refresh-tour-data.mjs"), ["--kind=weather"], {
-        cwd: ROOT, timeout: 180_000, execArgv: [], silent: true
-      });
-      child.stdout.resume();
-      child.stderr.resume();
-      child.on("message", onPreview);
-      child.once("error", reject);
-      child.once("exit", code => code === 0 ? resolve() : reject(new Error("Weather refresh failed")));
-    });
+    // Share only in-flight TourAPI lookups with the catalogue endpoint.
+    const { weather } = await buildSnapshots({ kind, onPreview });
+    if (weather.status === "rejected") throw weather.reason;
+    return;
   }
   await execFileAsync(process.execPath, [path.join(ROOT, "refresh-tour-data.mjs"), `--kind=${kind}`], {
     cwd: ROOT,

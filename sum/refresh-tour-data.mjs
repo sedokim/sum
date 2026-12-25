@@ -211,11 +211,16 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
     grids.get(gridKey).targets.push({ id });
   }
   const unavailableIslands = [];
-  // Three bounded workers keep first-load refresh inside the server timeout.
+  // Overlap network latency, but pace starts even on fast responses.
   const pendingGrids = [...grids.values()];
-  await Promise.all(Array.from({ length: Math.min(3, pendingGrids.length) }, async () => {
+  let nextStart = 0;
+  await Promise.all(Array.from({ length: Math.min(6, pendingGrids.length) }, async () => {
     while (pendingGrids.length) {
       const { grid, targets } = pendingGrids.shift();
+      const nowMs = Date.now();
+      const delay = Math.max(0, nextStart - nowMs);
+      nextStart = nowMs + delay + 60;
+      if (delay) await pause(delay);
       try {
         logger.log("KMA forecast request");
         const payload = await request(buildApiUrl("weatherForecast", "villageForecast", {
@@ -232,14 +237,13 @@ async function refreshWeatherData({ env, now, request, islandLoader, pause, logg
         if (!hourly.length) throw new Error("Empty weather response; preserving previous data");
         // Coordinates and derived grid cells are for this request only, never for storage or previews.
         for (const { id } of targets) weatherResult.islands[id] = { current: hourly[0], hourly };
-        if (targets.some(target => target.id === "geumodo")) {
+        if (weatherResult.islands.geumodo) {
           onPreview?.({ ...weatherResult, islands: { ...weatherResult.islands }, preview: true, partial: true });
         }
       } catch {
         unavailableIslands.push(...targets.map(({ id }) => id));
         logger.warn("KMA forecast unavailable");
       }
-      await pause(120);
     }
   }));
   if (!Object.keys(weatherResult.islands).length) throw new Error("All weather requests failed; preserving previous data");

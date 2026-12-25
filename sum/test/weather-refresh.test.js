@@ -107,7 +107,7 @@ test("one failed KMA grid leaves other islands available and marks the snapshot 
     assert.equal(results.weather.value.partial, true);
     assert.ok(results.weather.value.unavailableIslands.length > 0);
     assert.ok(Object.keys(results.weather.value.islands).length > 0);
-    assert.ok(peak <= 3);
+    assert.ok(peak > 3 && peak <= 6);
   });
 });
 
@@ -224,6 +224,29 @@ test("today's usable weather is sent during a slow warmup without duplicate refr
     release();
     await new Promise(resolve => server.close(resolve));
   }
+});
+
+test("late cold-start visitors receive the latest islands without another refresh", async () => {
+  const forecastDate = new Date(Date.now()+9*3600000).toISOString().slice(0,10).replaceAll("-","");
+  let calls = 0;
+  const gate = Promise.withResolvers();
+  const server = createServer({readSnapshot: async()=>null, runSnapshotRefresh:async(kind,publish)=>{
+    calls++;
+    publish({forecastDate,preview:true,islands:{geumodo:{}}});
+    publish({forecastDate,preview:true,islands:{geumodo:{},sado:{}}});
+    await gate.promise;
+  }});
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/data/weather-api.json?view=first`;
+    for (let i=0;i<2;i++) {
+      const response = await fetch(url,{signal:AbortSignal.timeout(2000)});
+      const data = await response.json();
+      assert.ok(data.islands.geumodo);
+      if (i) assert.ok(data.islands.sado);
+    }
+    assert.equal(calls,1);
+  } finally { gate.resolve(); server.close(); }
 });
 
 test("HTTP weather endpoint does not wait for a pending ferry refresh", async () => {
