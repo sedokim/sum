@@ -12,7 +12,7 @@
     if (/^https?:$/.test(location.protocol) && !["5500","5501"].includes(location.port)) {
       for (const url of ["./api/islands?view=guide", "./data/weather-api.json?view=first", "./data/ferry-api.json"]) {
         const timeout = url.includes("islands") ? 55_000 : 190_000;
-        initialRequests.set(url, fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) }).catch(() => null));
+        initialRequests.set(url, fetch(url, { cache: "no-store", priority: url.includes("weather-api") ? "high" : "auto", signal: AbortSignal.timeout(timeout) }).catch(() => null));
       }
     }
     function takeInitialRequest(url) {
@@ -1100,7 +1100,7 @@
         connection.textContent = "관광공사 실시간 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요. Live Server에서는 Node 서버도 실행해야 합니다.";
         if (error.message === "tour_api_rate_limited") connection.textContent = "관광공사 API 호출 한도에 도달했습니다. 잠시 후 다시 시도하고, 계속되면 공공데이터포털의 활용신청·호출 한도를 확인해 주세요.";
         retry.hidden = false;
-        document.getElementById("screenIsland").disabled = true;
+        renderTravelGuide();
         renderActualWeatherMarkers();
         renderSeason();
         els.grid.innerHTML = "";
@@ -1188,17 +1188,48 @@
     const byId = id => document.getElementById(id);
     for (const [id,step] of [["prevIsland",-1],["nextIsland",1]]) {
       byId(id).onclick = () => {
-        if (!ISLANDS.length) return;
-        const index = ISLANDS.indexOf(selectedIsland());
-        byId("screenIsland").value = ISLANDS[(index + step + ISLANDS.length) % ISLANDS.length].id;
+        const picker = byId("screenIsland");
+        if (picker.disabled || !picker.options.length) return;
+        picker.selectedIndex = (picker.selectedIndex + step + picker.options.length) % picker.options.length;
         byId("screenIsland").dispatchEvent(new Event("change"));
       };
     }
-    // A weather station label is enough to show the forecast while TourAPI is still loading.
+    // Station labels only: no stored TourAPI records, coordinates or forecasts.
+    const stationLabels = new Map(Object.entries({
+      geumodo:"금오도", geomundo:"거문도", sado:"사도", nangdo:"낭도", gaedo:"개도",
+      odongdo:"오동도", dolsando:"돌산도", jangdo:"장도", hahwado:"하화도", sonjukdo:"손죽도",
+      "tour-126280":"안도", "tour-2607009":"추도", "tour-2704724":"화태도",
+      "tour-126967":"장군도", "tour-128163":"백도", "tour-129149":"백야도",
+      "tour-2387053":"연도(소리도)", "tour-1528652":"초도", "tour-2752409":"조발도"
+    }));
     function initialStation() {
-      if (state.selectedId && state.selectedId !== "geumodo") return null;
-      if (![state.weatherData, state.ferryData].some(data => data?.forecastDate === koreaDateKey() && data.islands?.geumodo)) return null;
-      return { id: "geumodo", name: "금오도" };
+      const id = state.selectedId || "geumodo";
+      if (!stationLabels.has(id)) return null;
+      if (![state.weatherData, state.ferryData].some(data => data?.forecastDate === koreaDateKey() && data.islands?.[id])) return null;
+      return { id, name:stationLabels.get(id) };
+    }
+    function renderStationPicker(today) {
+      const picker = byId("screenIsland");
+      const weather = state.weatherData;
+      const ids = weather?.forecastDate === today
+        ? [...stationLabels.keys()].filter(id => weather.islands?.[id]?.hourly?.length) : [];
+      const id = state.selectedId || "geumodo";
+      if (!ids.includes(id) || document.body.dataset.view !== "weather") {
+        if (!ids.includes(id) && picker.options[0]?.hasAttribute("value")) {
+          picker.replaceChildren(new Option("섬 조회 중", ""));
+          byId("islandPosition").textContent = "";
+        }
+        picker.disabled = true;
+        byId("prevIsland").disabled = byId("nextIsland").disabled = true;
+        return;
+      }
+      if (picker.length !== ids.length || ids.some((key,n)=>picker.options[n].value !== key)) {
+        picker.replaceChildren(...ids.map(key=>new Option(stationLabels.get(key),key)));
+      }
+      picker.value = id;
+      picker.disabled = false;
+      byId("prevIsland").disabled = byId("nextIsland").disabled = ids.length < 2;
+      byId("islandPosition").textContent = "날씨 · " + (picker.selectedIndex+1) + " / " + ids.length;
     }
 
     function renderForecastLine(island, date) {
@@ -1224,6 +1255,7 @@
         if (!island) renderFerryLine(station, date);
       }
       if (!island) {
+        renderStationPicker(today);
         if (state.tourData?.error) byId("guideTour").textContent = "관광정보 연결 지연";
         return;
       }
@@ -1817,7 +1849,7 @@
       renderTravelCalendar();
       renderCards();
       if (selectedIsland()) renderDetail();
-      else renderTravelGuide();
+      else { syncGuideAddress(); renderWeatherMap(); }
       if (announce) showToast(`${formatApiDate(selectedDateKey())} 날씨와 배편으로 변경했습니다.`);
     }
 
@@ -1942,6 +1974,7 @@
     function showView(view, updateHistory = true, focus = true) {
       if (!viewNames[view]) view = "weather";
       document.body.dataset.view = view;
+      if (!ISLANDS.length) renderStationPicker(koreaDateKey());
       if (updateHistory) els.toast.classList.remove("show");
       if (view === "planner") applyAutomaticFerryTimes();
       if (view === "detail" && selectedIsland()) renderDetail();
@@ -1996,6 +2029,11 @@
       document.getElementById("screenIsland").addEventListener("change", (event) => {
         byId("shareFallback").hidden = true;
         state.selectedId = event.target.value;
+        if (!ISLANDS.length) {
+          syncGuideAddress();
+          renderWeatherMap();
+          return;
+        }
         renderDetail();
         if (document.body.dataset.view === "map") showView("map", false, false);
       });
