@@ -727,7 +727,10 @@
     body:not([data-view=home]) #landing,body[data-view=home] .screen-heading {display:none}
     .seascape {position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:#164951;color:white;margin-top:20px}
     .seascape img,.seascape::before {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-    .seascape img {opacity:0;transition:opacity 1.8s ease}
+    .seascape {touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
+    .seascape.dragging {cursor:grabbing}
+    .seascape input {cursor:text;user-select:text;-webkit-user-select:text}
+    .seascape img {pointer-events:none;opacity:0;transition:opacity 1.8s ease}
     .seascape img.active {opacity:1}
     .seascape::before {content:"";z-index:-1;background:linear-gradient(90deg,#032a3ed9,transparent 88%),linear-gradient(0deg,#001d31a6,transparent 30%)}
     .welcome {padding:clamp(44px,5vw,76px) 6% 40px}
@@ -2095,7 +2098,7 @@
       byId("pauseScene").textContent = paused ? "▶" : "Ⅱ";
       byId("pauseScene").setAttribute("aria-label", paused ? "사진 전환 재생" : "사진 전환 멈춤");
       if (document.hidden || document.body.dataset.view !== "home") return;
-      if (!paused) sceneTimer = setTimeout(() => changeScene(1), 8000);
+      if (!paused && !sceneDrag) sceneTimer = setTimeout(() => changeScene(1), 8000);
     }
     function changeScene(step) {
       for (let n=1; n<scenes.length; n++) {
@@ -2108,6 +2111,27 @@
         break;
       }
       restartSceneTimer();
+    }
+    const banner = document.querySelector(".seascape");
+    let sceneDrag = null;
+    banner.addEventListener("pointerdown", event => {
+      if (sceneDrag || !event.isPrimary || event.button !== 0 || event.target.closest("form,button,a")) return;
+      banner.setPointerCapture(event.pointerId);
+      sceneDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      banner.classList.add("dragging");
+      clearTimeout(sceneTimer);
+    });
+    function finishSceneDrag(event) {
+      if (sceneDrag?.id !== event.pointerId) return;
+      const dx = event.clientX - sceneDrag.x, dy = event.clientY - sceneDrag.y;
+      sceneDrag = null;
+      banner.classList.remove("dragging");
+      if (event.type === "pointerup" && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+        changeScene(dx < 0 ? 1 : -1);
+      } else restartSceneTimer();
+    }
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      banner.addEventListener(type, finishSceneDrag);
     }
     byId("pauseScene").onclick = () => { paused = !paused; restartSceneTimer(); };
     byId("prevScene").onclick = () => changeScene(-1);
