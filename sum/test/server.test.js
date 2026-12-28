@@ -197,7 +197,8 @@ test("browser runtime dependencies and the nearby map are public", { concurrency
     }
     assert.match(mapResponse.headers.get("content-security-policy"), /frame-ancestors 'self'/);
     assert.match(mapHtml, /섬 주변에서/);
-    assert.doesNotMatch(mapHtml, /new kakao\.maps\.Map\(/);
+    assert.match(mapHtml, /new kakao\.maps\.Map\(/);
+    assert.match(mapHtml, /openKakaoPlace\(place,marker\)/);
     assert.match(mapHtml, /data-category="food" aria-pressed="true"/);
     assert.match(mapHtml, /data-category="lodging"/);
     assert.match(mapHtml, /data-category="store"/);
