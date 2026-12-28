@@ -128,6 +128,10 @@ test("application shell includes the proposal features and security headers", { 
     assert.match(await (await fetch(`${baseUrl}/service-info.html`)).text(), /제1·제3유형만 표시/);
     assert.doesNotMatch(html, /menuToggle|featureMenu/);
     assert.match(html, /<body data-view="home">/);
+    assert.match(html, /data-view-link="guide">섬 안내/);
+    assert.match(html, /<img class="active" [^>]*alt="하화도"/);
+    assert.match(html, /id="pauseScene"/);
+    assert.match(html, /id="homeIslands"/);
     assert.match(html, /data-view-link="weather">여행 날씨/);
     assert.match(html, /data-view="weather"/);
     assert.match(html, /id="menuMapFrame"/);
