@@ -26,7 +26,8 @@
     .field { display:grid; gap:7px; margin-bottom:18px; }
     .field label { color:#3e5058; font-size:.75rem; font-weight:900; }
     select { width:100%; min-height:45px; padding:0 12px; border:1px solid var(--line); border-radius:11px; background:#fff; color:var(--ink); font-weight:800; }
-    .category-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-bottom:14px; }
+    .category-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-bottom:14px; }
+    [data-category="all"] {grid-row:span 2}
     .category { min-height:68px; padding:9px 5px; border:1px solid var(--line); border-radius:12px; background:#fff; color:#526269; font-size:.75rem; font-weight:900; }
     .category span { display:block; margin-bottom:4px; font-size:1.15rem; }
     .category[aria-pressed="true"] { border-color:rgba(8,126,139,.45); background:#e7f5f4; color:var(--sea-dark); }
@@ -86,6 +87,8 @@
       .island-badge { top:8px; left:8px; padding:7px 10px; }
     }
     .pin {display:grid;place-items:center;background:#fff;border:2px solid #007674;border-radius:50%;width:32px;height:32px;font-size:17px;cursor:pointer;box-shadow:0 2px 5px #15334844;padding:0}
+    .pin {position:relative;isolation:isolate}
+    .pin::before {content:"";position:absolute;pointer-events:none;left:50%;top:50%;height:1px;background:#05675e;width:var(--lineSize,0px);transform-origin:left;transform:rotate(var(--angle,0rad)) translateX(16px)}
     .pin:hover,.pin:focus {transform:scale(1.18)}
     #resetExtent {border:1px solid var(--line);background:white;color:var(--sea-dark);font-weight:700;min-height:40px;cursor:pointer}
   </style>
@@ -105,7 +108,8 @@
         <select id="islandSelect"></select>
       </div>
       <div class="category-grid" aria-label="시설 종류">
-        <button class="category" type="button" data-category="food" aria-pressed="true">음식점</button>
+        <button class="category" type="button" data-category="all" aria-pressed="true">전체</button>
+        <button class="category" type="button" data-category="food" aria-pressed="false">음식점</button>
         <button class="category" type="button" data-category="cafe" aria-pressed="false">카페</button>
         <button class="category" type="button" data-category="pharmacy" aria-pressed="false">약국</button>
         <button class="category" type="button" data-category="lodging" aria-pressed="false"><span>▰</span>숙박</button>
@@ -147,7 +151,7 @@
       store: { label:"편의점", kakaoCode:"CS2" },
       toilet: { label:"화장실", kakaoKeyword:"공중화장실" }
     };
-    const state = { islandId:new URLSearchParams(location.search).get("island") || "", category:"food", provider:null, map:null, markers:[], kakaoPlaces:null, infoWindow:null };
+    const state = { islandId:new URLSearchParams(location.search).get("island") || "", category:"all", provider:null, map:null, markers:[], kakaoPlaces:null, infoWindow:null };
     const els = { islandSelect:document.getElementById("islandSelect"), search:document.getElementById("searchButton"), status:document.getElementById("status"), results:document.getElementById("results"), badge:document.getElementById("islandBadge"), mapError:document.getElementById("mapError"), mapErrorMessage:document.getElementById("mapErrorMessage") };
     state.islandId = canonicalIslandId(state.islandId);
     const island = () => ISLANDS.find(({id}) => id === state.islandId) || ISLANDS[0] || null;
@@ -194,7 +198,10 @@
     document.querySelectorAll("[data-category]").forEach((button) => button.addEventListener("click", () => {
       state.category = button.dataset.category;
       document.querySelectorAll("[data-category]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-      searchNearby();
+      if (state.provider === "kakao") {
+        if (state.map.getLevel()!==fullLevel) fitIsland();
+        renderFacilities();
+      }
     }));
     els.islandSelect.addEventListener("change", () => { state.islandId = els.islandSelect.value; history.replaceState(null,"",`?island=${encodeURIComponent(state.islandId)}`); moveToIsland(); });
     document.getElementById("resetExtent").onclick=()=>{state.infoWindow?.close();fitIsland();};
@@ -270,12 +277,34 @@
     function facilityMarker(place,position) {
       const button=document.createElement("button");
       button.className="pin";
-      button.textContent={food:"🍴",cafe:"☕",pharmacy:"💊",lodging:"🛏",store:"🛒",toilet:"🚻"}[state.category];
+      button.textContent={food:"🍴",cafe:"☕",pharmacy:"💊",lodging:"🛏",store:"🛒",toilet:"🚻"}[place.kind];
       button.title=place.place_name;
-      button.setAttribute("aria-label",CATEGORY[state.category].label+" · "+place.place_name);
+      button.setAttribute("aria-label",CATEGORY[place.kind].label+" · "+place.place_name);
       const marker=new kakao.maps.CustomOverlay({map:state.map,position,content:button,clickable:true,yAnchor:0.5});
       button.onclick=()=>openKakaoPlace(place,marker);
       return marker;
+    }
+    function spreadPins() {
+      const projection=state.map.getProjection(), used=[];
+      const {clientWidth:w,clientHeight:h}=document.getElementById("map");
+      for(const marker of state.markers) {
+        const button=marker.getContent();
+        const {x,y}=projection.containerPointFromCoords(marker.getPosition());
+        let dx=0,dy=0;
+        if(x>=0 && y>=0 && x<w && y<h) {
+          outer: for(let ring=0;ring<=5;ring++) {
+            for(let n=0;n<Math.max(1,ring*6);n++) {
+              const angle=ring?n*Math.PI/(3*ring):0;
+              const u=x+36*ring*Math.cos(angle),v=y+36*ring*Math.sin(angle);
+              if(u<17||v<17||u>w-17||v>h-17||used.some(([a,b])=>Math.hypot(a-u,b-v)<34)) continue;
+              dx=u-x;dy=v-y;used.push([u,v]);break outer;
+            }
+          }
+        }
+        button.style.translate=dx+"px "+dy+"px";
+        button.style.setProperty("--lineSize",Math.max(0,Math.hypot(dx,dy)-16)+"px");
+        button.style.setProperty("--angle",Math.atan2(-dy,-dx)+"rad");
+      }
     }
     function initKakaoMap() {
       const item = island();
@@ -287,6 +316,7 @@
       fitIsland();
       kakao.maps.event.addListener(state.map,"center_changed",restrictCenter);
       kakao.maps.event.addListener(state.map,"zoom_changed",restrictCenter);
+      kakao.maps.event.addListener(state.map,"idle",spreadPins);
       state.map.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
       new ResizeObserver(()=>{state.map.relayout();fitIsland();}).observe(document.getElementById("map"));
       updateIslandBadge();
@@ -306,42 +336,53 @@
     function searchNearby() {
       if (state.provider !== "kakao") return;
       const item = island();
-      const category = CATEGORY[state.category];
+      const version=++placeSearchVersion;
+      facilityResults.clear();
       clearPlaces();
       if (!coast().length) {
         els.status.textContent="섬 경계 정보가 없어 시설 검색을 중단했습니다.";
         return;
       }
       if (state.map.getLevel()!==fullLevel) fitIsland();
-      els.status.textContent = `${item.name} 주변 ${category.label} 검색 중…`;
-      searchKakao(item,category);
+      renderFacilities();
+      for (const [kind,category] of Object.entries(CATEGORY)) searchKakao(item,kind,category,version);
     }
     let placeSearchVersion = 0;
-    function searchKakao(item,category) {
-      const version = ++placeSearchVersion;
+    const facilityResults = new Map();
+    function searchKakao(item,kind,category,version) {
       const options = { location:new kakao.maps.LatLng(item.lat,item.lng), radius:20000, size:15, sort:kakao.maps.services.SortBy.DISTANCE };
       const found=[];
       const callback = (data,status,pagination) => {
         if (version !== placeSearchVersion) return;
         if(status===kakao.maps.services.Status.OK) {
-          found.push(...data.filter(p=>onIsland(coast(),Number(p.x),Number(p.y))));
-          if(pagination.hasNextPage && found.length<15) return pagination.nextPage();
-          if(!found.length) status=kakao.maps.services.Status.ZERO_RESULT;
+          found.push(...data.filter(p=>onIsland(coast(),Number(p.x),Number(p.y))).map(p=>({...p,kind})));
+          if(pagination?.hasNextPage) return pagination.nextPage();
         }
-        renderKakaoPlaces(found.slice(0,15),status,category.label);
+        const failed=status!==kakao.maps.services.Status.OK && status!==kakao.maps.services.Status.ZERO_RESULT;
+        facilityResults.set(kind,{found,failed});
+        if (state.category==="all" || state.category===kind) renderFacilities();
       };
       if (category.kakaoCode) state.kakaoPlaces.categorySearch(category.kakaoCode,callback,options);
       else state.kakaoPlaces.keywordSearch(category.kakaoKeyword,callback,options);
     }
-    function renderKakaoPlaces(data,status,label) {
-      if(status===kakao.maps.services.Status.ZERO_RESULT){els.status.textContent=island().name+" · "+label+" 검색 결과 없음";els.results.innerHTML='<div class="empty">섬 안에서 확인된 시설이 없습니다. 다른 종류를 선택해 보세요.</div>';return;}
-      if (status !== kakao.maps.services.Status.OK) { els.status.textContent = "카카오 장소 검색 중 오류가 발생했습니다."; return; }
-      els.status.textContent=island().name+" · "+label+" "+data.length+"곳 · 섬 내 직선거리순";
+    function renderFacilities() {
+      clearPlaces();
+      const all=state.category==="all";
+      const label=all?"전체":CATEGORY[state.category].label;
+      const kinds=all?Object.keys(CATEGORY):[state.category];
+      const ready=kinds.map(k=>facilityResults.get(k)).filter(Boolean);
+      const pending=ready.length<kinds.length;
+      const failed=ready.some(result=>result.failed);
+      const places=ready.flatMap(result=>result.found);
+      const data=[...new Map(places.map(p=>[p.id || p.place_url,p])).values()].sort((a,b)=>Number(a.distance)-Number(b.distance));
+      const note=pending?"검색 중…":failed?"일부 검색 실패 · 다시 검색해 주세요":"섬 내 직선거리순";
+      els.status.textContent=island().name+" · "+label+" "+data.length+"곳 · "+note;
+      if (!data.length && !pending && !failed) els.results.innerHTML='<div class="empty">섬 안에서 확인된 시설이 없습니다. 다른 종류를 선택해 보세요.</div>';
       data.forEach((place) => {
         const position=new kakao.maps.LatLng(Number(place.y),Number(place.x));
         const marker=facilityMarker(place,position);state.markers.push(marker);
         const card = document.createElement("div"); card.className="place"; card.tabIndex=0; card.setAttribute("role","button");
-        card.innerHTML = `<span class="place-top"><strong>${escapeHtml(place.place_name)}</strong><span class="distance">${formatDistance(place.distance)}</span></span><p class="address">${escapeHtml(place.road_address_name || place.address_name || "주소 정보 없음")}</p><a class="place-link" href="${escapeHtml(place.place_url.replace(/^http:/,"https:"))}" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>`;
+        card.innerHTML = `<span class="place-top"><strong>${CATEGORY[place.kind].label} · ${escapeHtml(place.place_name)}</strong><span class="distance">${formatDistance(place.distance)}</span></span><p class="address">${escapeHtml(place.road_address_name || place.address_name || "주소 정보 없음")}</p><a class="place-link" href="${escapeHtml(place.place_url.replace(/^http:/,"https:"))}" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>`;
         card.addEventListener("click",(event) => {if(!event.target.closest("a")) openKakaoPlace(place,marker);});
         if (/^0[0-9-]{7,15}$/.test(place.phone || "")) {
           const tel = document.createElement("a");
@@ -352,6 +393,7 @@
         card.addEventListener("keydown",(event) => {if(event.target===card && (event.key==="Enter"||event.key===" ")){event.preventDefault();openKakaoPlace(place,marker);}});
         els.results.appendChild(card);
       });
+      spreadPins();
     }
     function openKakaoPlace(place,marker) {
       state.map.setLevel(Math.max(1,Math.min(state.map.getLevel(),3,fullLevel-1)));
