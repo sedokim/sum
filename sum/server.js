@@ -146,6 +146,7 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
       ["/seomuro.png", { file: "seomuro.png", type: "image/png" }],
       ["/", { file: "index.html", type: "text/html; charset=utf-8" }],
       ["/index.html", { file: "index.html", type: "text/html; charset=utf-8" }],
+      ["/island-coasts.js", { file: "island-coasts.js", type: "text/javascript; charset=utf-8" }],
       ["/map.html", { file: "map.html", type: "text/html; charset=utf-8" }],
       ["/weather-map.html", { file: "weather-map.html", type: "text/html; charset=utf-8" }],
       ["/service-info.html", { file: "service-info.html", type: "text/html; charset=utf-8" }],
