@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="여수 섬 주변 숙박, 편의점, 화장실을 찾는 섬으로 지도">
+  <meta name="description" content="여수 섬 주변 숙박, 편의점, 화장실을 찾는 섬으로 주변 시설">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2236%22%20height%3D%2236%22%20viewBox%3D%220%200%2036%2036%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2236%22%20height%3D%2236%22%20rx%3D%2212%22%20fill%3D%22%23e9a23b%22%2F%3E%3Cg%20transform%3D%22translate(6%206)%22%20stroke%3D%22%230a1b26%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M2%206q2.5%202%205%200t5%200%205%200%205%200%20M2%2012q2.5%202%205%200t5%200%205%200%205%200%20M2%2018q2.5%202%205%200t5%200%205%200%205%200%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
-  <title>여수 섬 주변 지도 | 섬으로</title>
+  <title>여수 섬 주변 시설 | 섬으로</title>
   <style>
     :root { --ink:#0a1b26; --sea:#087e8b; --sea-dark:#075965; --sand:#f6f2e9; --cream:#fffdf9; --sun:#e9a23b; --coral:#dc6958; --line:rgba(10,27,38,.13); --muted:#617078; --shadow:0 18px 50px rgba(4,24,34,.14); --font:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Segoe UI",sans-serif; }
     * { box-sizing:border-box; }
@@ -18,7 +18,7 @@
     .brand { display:inline-flex; align-items:center; gap:10px; color:#fff; text-decoration:none; font-weight:950; letter-spacing:-.04em; }
     .brand-mark { width:36px; height:36px; display:grid; place-items:center; border-radius:12px; background:var(--sun); color:var(--ink); font-size:1.15rem; }
     .back { color:rgba(255,255,255,.75); text-decoration:none; font-size:.83rem; font-weight:800; }
-    .app { height:calc(100% - 70px); min-height:620px; display:grid; grid-template-columns:360px minmax(0,1fr); }
+    .app {height:calc(100% - 70px);display:grid;grid-template-columns:minmax(0,1fr)}
     .panel { position:relative; z-index:2; overflow:auto; padding:26px 22px 32px; background:var(--cream); border-right:1px solid var(--line); box-shadow:8px 0 28px rgba(4,24,34,.07); }
     .kicker { color:var(--sea-dark); font-size:.72rem; font-weight:950; letter-spacing:.09em; }
     h1 { margin:6px 0 8px; font-size:1.75rem; line-height:1.1; letter-spacing:-.055em; }
@@ -33,28 +33,21 @@
     .search-row { display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:18px; }
     .search-button { min-width:94px; border:0; border-radius:11px; background:var(--sea); color:#fff; font-weight:900; }
     .status { min-height:20px; margin:0 0 10px; color:var(--muted); font-size:.77rem; }
-    .results { display:grid; gap:9px; }
-    .place { width:100%; padding:13px; border:1px solid var(--line); border-radius:13px; background:#fff; color:inherit; text-align:left; cursor:pointer; }
+    .results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px}
+    .results .empty {grid-column:1/-1}
+    .panel .address,.panel .distance,.panel .status {font-size:13px}
+    @media(min-width:760px){.panel .category-grid {grid-template-columns:repeat(6,1fr)}}
+    .place { width:100%; padding:13px; border:1px solid var(--line); border-radius:13px; background:#fff; color:inherit; text-align:left; overflow-wrap:anywhere; }
     .place:hover { border-color:rgba(8,126,139,.35); box-shadow:0 8px 22px rgba(4,24,34,.07); }
     .place-top { display:flex; align-items:start; justify-content:space-between; gap:10px; }
     .place strong { font-size:.9rem; }
     .distance { flex:0 0 auto; color:var(--sea-dark); font-size:.68rem; font-weight:900; }
     .address { margin:5px 0 0; color:var(--muted); font-size:.72rem; line-height:1.4; }
     .place-link { display:inline-block; margin-top:7px; color:var(--sea-dark); font-size:.7rem; font-weight:900; text-decoration:none; }
-    .map-wrap { position:relative; min-width:0; background:#dce8e5; }
-    #map { position:absolute; inset:0; }
-    .map-error { position:absolute; inset:0; display:grid; place-items:center; padding:24px; background:linear-gradient(145deg,#e7f2ef,#cbded9); }
-    .map-error[hidden] { display:none; }
-    .map-error-card { max-width:460px; padding:24px; border:1px solid var(--line); border-radius:18px; background:rgba(255,253,249,.96); box-shadow:var(--shadow); text-align:center; }
-    .map-error-card strong { display:block; margin-bottom:8px; font-size:1.05rem; }
-    .map-error-card p { margin:0; color:var(--muted); font-size:.82rem; line-height:1.6; }
-    .island-badge { position:absolute; z-index:2; top:16px; left:16px; max-width:calc(100% - 32px); padding:10px 13px; border-radius:999px; background:rgba(10,27,38,.9); color:#fff; box-shadow:0 7px 20px rgba(4,24,34,.18); font-size:.78rem; font-weight:900; pointer-events:none; }
     .empty { padding:18px 12px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); font-size:.8rem; text-align:center; }
     @media (max-width:760px) {
       .topbar { padding:0 16px; }
-      .app { height:auto; min-height:calc(100% - 70px); grid-template-columns:1fr; }
-      .map-wrap { height:53vh; min-height:390px; grid-row:1; }
-      .panel { grid-row:2; overflow:visible; border-right:0; border-top:1px solid var(--line); padding:23px 16px 34px; }
+      .panel {padding:14px}
     }
     :root { --ink:#142c43; --sea:#154abe; --sea-dark:#123ea0; --cream:#faf9f5; --sand:#faf9f5; }
     .panel { box-shadow:none; }
@@ -71,25 +64,19 @@
     .embedded .panel { display:flex; flex-direction:column; padding:16px; }
     .embedded .lead { order:1; margin:16px 0; }
     .panel>* { flex-shrink:0; }
-    .island-badge { max-width:80%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .place a { display:inline-block; padding:8px 0; margin-right:12px; font-size:13px; color:var(--sea-dark); }
     .map-retry { display:block; margin:10px auto 0; border:0; border-radius:8px; padding:12px 16px; color:white; background:var(--sea); cursor:pointer; }
     @media(max-width:760px){
       .topbar { gap:6px; padding:0 12px; }
-      .embedded .app { grid-template-rows: minmax(150px,42%) minmax(0,1fr); }
-      .embedded .map-wrap { min-height:0; height:100%; }
+      .embedded .app {grid-template-rows:minmax(0,1fr)}
       .embedded .panel { min-width:0; padding:10px; overflow:auto; }
       .embedded .category-grid,.embedded .search-row { margin-bottom:8px; }
-      .embedded .map-error { padding:8px; }
-      .embedded .map-error-card { padding:10px; }
-      .embedded .map-error:not([hidden]) + .island-badge { display:none; }
-      .island-badge { top:8px; left:8px; padding:7px 10px; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./index.html"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#e9a23b"/><g transform="translate(6 6)" stroke="#0a1b26" stroke-width="2" stroke-linecap="round" fill="none"><path d="M2 6q2.5 2 5 0t5 0 5 0 5 0 M2 12q2.5 2 5 0t5 0 5 0 5 0 M2 18q2.5 2 5 0t5 0 5 0 5 0"/></g></svg>섬으로 지도</a>
+    <a class="brand" href="./index.html"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#e9a23b"/><g transform="translate(6 6)" stroke="#0a1b26" stroke-width="2" stroke-linecap="round" fill="none"><path d="M2 6q2.5 2 5 0t5 0 5 0 5 0 M2 12q2.5 2 5 0t5 0 5 0 5 0 M2 18q2.5 2 5 0t5 0 5 0 5 0"/></g></svg>섬으로 주변 시설</a>
     <a class="back" href="./index.html">← 여행 안내</a>
   </header>
   <main class="app">
@@ -102,10 +89,10 @@
         <select id="islandSelect"></select>
       </div>
       <div class="category-grid" aria-label="시설 종류">
-        <button class="category" type="button" data-category="food" aria-pressed="false">음식점</button>
+        <button class="category" type="button" data-category="food" aria-pressed="true">음식점</button>
         <button class="category" type="button" data-category="cafe" aria-pressed="false">카페</button>
         <button class="category" type="button" data-category="pharmacy" aria-pressed="false">약국</button>
-        <button class="category" type="button" data-category="lodging" aria-pressed="true"><span>▰</span>숙박</button>
+        <button class="category" type="button" data-category="lodging" aria-pressed="false"><span>▰</span>숙박</button>
         <button class="category" type="button" data-category="store" aria-pressed="false"><span>▣</span>편의점</button>
         <button class="category" type="button" data-category="toilet" aria-pressed="false"><span>●</span>화장실</button>
       </div>
@@ -115,15 +102,9 @@
       </div>
       <p class="status" id="status" role="status" aria-live="polite">주변 장소를 검색하고 있습니다.</p>
       <div class="results" id="results"></div>
-      <p class="status">출처: ⓒ한국관광공사<br>사용자의 GPS 위치를 수집하지 않습니다.</p>
+      <button type="button" class="map-retry" hidden>다시 연결</button>
+      <p class="status">시설 정보: 카카오맵 · 섬 위치 출처: ⓒ한국관광공사</p>
     </aside>
-    <section class="map-wrap" aria-label="카카오맵 기반 지도">
-      <div id="map"></div>
-      <div class="map-error" id="mapError" hidden>
-        <div class="map-error-card"><strong>지도를 불러오지 못했습니다.</strong><p id="mapErrorMessage"></p><button type="button" class="map-retry">다시 시도</button></div>
-      </div>
-      <div class="island-badge" id="islandBadge">여수 섬 위치</div>
-    </section>
   </main>
 
   <script src="./kakao-map-config.js"></script>
@@ -143,8 +124,8 @@
       store: { label:"편의점", kakaoCode:"CS2" },
       toilet: { label:"화장실", kakaoKeyword:"공중화장실" }
     };
-    const state = { islandId:new URLSearchParams(location.search).get("island") || "", category:"lodging", provider:null, map:null, islandMarker:null, markers:[], kakaoPlaces:null, infoWindow:null };
-    const els = { islandSelect:document.getElementById("islandSelect"), radius:document.getElementById("radiusSelect"), search:document.getElementById("searchButton"), status:document.getElementById("status"), results:document.getElementById("results"), badge:document.getElementById("islandBadge"), mapError:document.getElementById("mapError"), mapErrorMessage:document.getElementById("mapErrorMessage") };
+    const state = { islandId:new URLSearchParams(location.search).get("island") || "", category:"food", provider:null, kakaoPlaces:null };
+    const els = { islandSelect:document.getElementById("islandSelect"), radius:document.getElementById("radiusSelect"), search:document.getElementById("searchButton"), status:document.getElementById("status"), results:document.getElementById("results") };
     state.islandId = canonicalIslandId(state.islandId);
     const island = () => ISLANDS.find(({id}) => id === state.islandId) || ISLANDS[0] || null;
     const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
@@ -184,7 +165,6 @@
       if (!ISLANDS.some(({id}) => id === state.islandId)) state.islandId = ISLANDS[0].id;
       els.islandSelect.replaceChildren(...ISLANDS.map(({id,name}) => new Option(name,id)));
       els.islandSelect.value = state.islandId;
-      updateIslandBadge();
     }
 
     document.querySelectorAll("[data-category]").forEach((button) => button.addEventListener("click", () => {
@@ -192,16 +172,10 @@
       document.querySelectorAll("[data-category]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
       searchNearby();
     }));
-    els.islandSelect.addEventListener("change", () => { state.islandId = els.islandSelect.value; history.replaceState(null,"",`?island=${encodeURIComponent(state.islandId)}`); moveToIsland(); });
+    els.islandSelect.addEventListener("change", () => { state.islandId = els.islandSelect.value; history.replaceState(null,"",`?island=${encodeURIComponent(state.islandId)}`); searchNearby(); });
     els.radius.addEventListener("change", searchNearby);
     els.search.addEventListener("click", searchNearby);
 
-    function updateIslandBadge() {
-      const item = island();
-      if (!item) return;
-      const provider = state.provider === "kakao" ? "카카오맵" : state.provider === "error" ? "카카오맵 연결 오류" : "카카오맵 준비 중";
-      els.badge.textContent = `${provider} · ${item.name} · ${item.note}`;
-    }
     function hasKakaoKey() {
       const key = window.SEOMURO_MAP_CONFIG?.KAKAO_JAVASCRIPT_KEY?.trim();
       return Boolean(key && !key.includes("PASTE_YOUR_"));
@@ -225,38 +199,18 @@
       setTimeout(fail, 12000);
     }
     function showMapError(message) {
-      state.provider = "error";
-      els.mapError.hidden = false;
-      els.mapErrorMessage.textContent = message;
-      els.status.textContent = "주변 장소 검색을 이용할 수 없습니다.";
-      els.results.innerHTML = '<div class="empty">지도 연결이 복구되면 주변 시설을 검색할 수 있습니다. <a href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer">카카오맵 직접 열기 ↗</a></div>';
+      els.status.textContent = "시설을 불러오지 못했습니다. " + message;
+      document.querySelector(".map-retry").hidden = false;
+      els.results.innerHTML = '<div class="empty">카카오 장소 검색 연결이 복구되면 주변 시설을 검색할 수 있습니다. <a href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer">카카오맵 직접 열기 ↗</a></div>';
       els.search.disabled = true;
       els.radius.disabled = true;
-      updateIslandBadge();
     }
     function initKakaoMap() {
-      const item = island();
+      state.kakaoPlaces = new kakao.maps.services.Places();
       state.provider = "kakao";
-      const center = new kakao.maps.LatLng(item.lat,item.lng);
-      state.map = new kakao.maps.Map(document.getElementById("map"), { center, level:7 });
-      state.kakaoPlaces = new kakao.maps.services.Places(state.map);
-      state.infoWindow = new kakao.maps.InfoWindow({ zIndex:4 });
-      state.islandMarker = new kakao.maps.Marker({ map:state.map, position:center, title:item.name });
-      state.map.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
-      updateIslandBadge();
-      searchNearby();
-    }
-    function moveToIsland() {
-      updateIslandBadge();
-      const item = island();
-      if (state.provider !== "kakao") return;
-      const center = new kakao.maps.LatLng(item.lat,item.lng);
-      state.map.setCenter(center); state.map.setLevel(7);
-      state.islandMarker.setPosition(center); state.islandMarker.setTitle(item.name);
       searchNearby();
     }
     function clearPlaces() {
-      state.markers.forEach((marker) => marker.setMap(null)); state.markers=[]; state.infoWindow?.close();
       els.results.innerHTML="";
     }
     function searchNearby() {
@@ -282,30 +236,17 @@
       if (status === kakao.maps.services.Status.ZERO_RESULT) { els.status.textContent = `${island().name} 주변에서 ${label} 검색 결과가 없습니다.`; els.results.innerHTML='<div class="empty">검색 반경을 넓히거나 다른 시설을 선택해 보세요.</div>'; return; }
       if (status !== kakao.maps.services.Status.OK) { els.status.textContent = "카카오 장소 검색 중 오류가 발생했습니다."; return; }
       els.status.textContent = `${island().name} 주변 ${label} ${data.length}곳 · 직선거리순 (바다 건너 포함)`;
-      const bounds = new kakao.maps.LatLngBounds();
-      bounds.extend(new kakao.maps.LatLng(island().lat,island().lng));
       data.forEach((place) => {
-        const position = new kakao.maps.LatLng(Number(place.y),Number(place.x)); bounds.extend(position);
-        const marker = new kakao.maps.Marker({map:state.map,position,title:place.place_name}); state.markers.push(marker);
-        kakao.maps.event.addListener(marker,"click",() => openKakaoPlace(place,marker));
-        const card = document.createElement("div"); card.className="place"; card.tabIndex=0; card.setAttribute("role","button");
-        card.innerHTML = `<span class="place-top"><strong>${escapeHtml(place.place_name)}</strong><span class="distance">${formatDistance(place.distance)}</span></span><p class="address">${escapeHtml(place.road_address_name || place.address_name || "주소 정보 없음")}</p><a class="place-link" href="${escapeHtml(place.place_url)}" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>`;
-        card.addEventListener("click",(event) => {if(!event.target.closest("a")) openKakaoPlace(place,marker);});
+        const card = document.createElement("article"); card.className="place";
+        card.innerHTML = `<span class="place-top"><strong>${escapeHtml(place.place_name)}</strong><span class="distance">${formatDistance(place.distance)}</span></span><p class="address">${escapeHtml(place.road_address_name || place.address_name || "주소 정보 없음")}</p><a class="place-link" href="${escapeHtml(place.place_url.replace(/^http:/,"https:"))}" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>`;
         if (/^0[0-9-]{7,15}$/.test(place.phone || "")) {
           const tel = document.createElement("a");
           tel.href = "tel:" + place.phone.replaceAll("-","");
           tel.textContent = "전화 "+place.phone;
           card.append(tel);
         }
-        card.addEventListener("keydown",(event) => {if(event.target===card && (event.key==="Enter"||event.key===" ")){event.preventDefault();openKakaoPlace(place,marker);}});
         els.results.appendChild(card);
       });
-      state.map.setBounds(bounds,50,50,50,50);
-    }
-    function openKakaoPlace(place,marker) {
-      state.map.panTo(marker.getPosition());
-      state.infoWindow.setContent(`<div style="min-width:150px;padding:10px 12px;font-size:12px;line-height:1.45"><strong>${escapeHtml(place.place_name)}</strong><br><span style="color:#607078">${escapeHtml(place.road_address_name || place.address_name || "")}</span></div>`);
-      state.infoWindow.open(state.map,marker);
     }
     function formatDistance(value) { const meters=Number(value); if (!Number.isFinite(meters)) return "거리 정보 없음"; return meters>=1000 ? `${(meters/1000).toFixed(1)}km` : `${meters}m`; }
     loadIslands().then(loadKakaoMap).catch(() => showMapError("섬 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요."));

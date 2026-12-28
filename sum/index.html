@@ -784,7 +784,7 @@
         <button data-view-link="weather">여행 날씨</button>
         <button data-view-link="tags">섬 찾기</button>
         <button data-view-link="planner">여행 계산</button>
-        <button data-view-link="map" id="openMapNav">주변 지도</button>
+        <button data-view-link="map" id="openMapNav">주변 시설</button>
         <button data-view-link="season">여행 기록</button>
       </nav>
     </div>
@@ -985,15 +985,15 @@
       </article>
     </section>
 
-    <section id="mapScreen" aria-label="상세 지도"><iframe id="menuMapFrame" title="여수 섬 상세 지도" loading="lazy"></iframe></section>
+    <section id="mapScreen" aria-label="주변 시설"><iframe id="menuMapFrame" title="여수 섬 주변 시설" loading="lazy"></iframe></section>
   </main>
 
   <footer class="shell compact-footer">출처: ⓒ한국관광공사 <span>·</span> <a href="./service-info.html">이용 안내</a></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog class="map-dialog" id="mapDialog" aria-labelledby="mapDialogTitle">
     <div class="map-dialog-shell">
-      <div class="map-dialog-head"><strong id="mapDialogTitle">섬 주변 지도</strong><button class="map-close" id="closeMap" type="button" aria-label="지도 닫기">×</button></div>
-      <iframe id="mapFrame" title="선택한 섬 주변 카카오맵" loading="lazy"></iframe>
+      <div class="map-dialog-head"><strong id="mapDialogTitle">섬 주변 시설</strong><button class="map-close" id="closeMap" type="button" aria-label="시설 목록 닫기">×</button></div>
+      <iframe id="mapFrame" title="선택한 섬 주변 시설" loading="lazy"></iframe>
     </div>
   </dialog>
   <dialog class="reservation-dialog" id="reservationDialog" aria-labelledby="reservationDialogTitle">
@@ -1116,7 +1116,7 @@
       els.detailSummary.textContent = island.summary;
       if (island.detailAvailable === false) els.detailSummary.textContent += island.detailPending ? " 상세 설명 조회 중입니다." : " 상세 설명은 현재 조회되지 않아 기본정보만 표시합니다.";
       const availability = ferryAvailability(state.ferryData?.islands?.[island.id], selectedDateKey());
-      els.detailFacts.innerHTML = [["운항 상태", availability.label], ["걷기 난이도", island.difficultyLabel || "보통"], ["추천 동행", (island.audiences || []).map(audienceLabel).join(" · ") || "누구나"], ["편의 정보", (island.facilities || []).slice(0, 2).join(" · ") || "주변 지도 확인"], ["권장 시간", island.duration], ["대표 경험", island.best]].map(([label, value]) => `<div class="fact"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+      els.detailFacts.innerHTML = [["운항 상태", availability.label], ["걷기 난이도", island.difficultyLabel || "보통"], ["추천 동행", (island.audiences || []).map(audienceLabel).join(" · ") || "누구나"], ["편의 정보", (island.facilities || []).slice(0, 2).join(" · ") || "주변 시설 확인"], ["권장 시간", island.duration], ["대표 경험", island.best]].map(([label, value]) => `<div class="fact"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
       els.detailHighlights.innerHTML = island.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
       els.officialLink.href = island.officialUrl;
       els.ferryLink.href = publicConfig.publicSites.yeosuShipInfo;
@@ -2089,7 +2089,7 @@
     byId("planToFerry").onclick = () => byId("jumpFerry").click();
 
 
-    const viewNames = { home: "여수 섬 여행", guide: "섬 안내", weather: "여행 날씨", planner: "여행 계산", tags: "섬 찾기", season: "시즌·스탬프", map: "주변 지도", detail: "섬 상세" };
+    const viewNames = { home: "여수 섬 여행", guide: "섬 안내", weather: "여행 날씨", planner: "여행 계산", tags: "섬 찾기", season: "시즌·스탬프", map: "주변 시설", detail: "섬 상세" };
     const viewHashes = { home: "home", guide: "guide", weather: "islandWeather", planner: "planner", tags: "browse-title", season: "season", map: "map", detail: "detail" };
     const scenes = [...document.querySelectorAll(".seascape img")];
     let sceneIndex = 0, sceneTimer, paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2230,7 +2230,7 @@
     function openMap() {
       const island = selectedIsland();
       if (!island) return;
-      els.mapDialogTitle.textContent = `${island.name} 주변 지도`;
+      els.mapDialogTitle.textContent = `${island.name} 주변 시설`;
       els.mapFrame.src = `${apiUrl(publicConfig.endpoints.mapPage)}?island=${encodeURIComponent(island.id)}`;
       if (typeof els.mapDialog.showModal === "function") els.mapDialog.showModal();
       else els.mapDialog.setAttribute("open", "");
