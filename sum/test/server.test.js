@@ -185,7 +185,11 @@ test("browser runtime dependencies and the nearby map are public", { concurrency
     const mapResponse = await fetch(`${baseUrl}/map.html?island=jangdo`);
     const mapHtml = await mapResponse.text();
     assert.equal(mapResponse.status, 200);
-    assert.equal(mapResponse.headers.get("x-frame-options"), "SAMEORIGIN");
+    assert.match(mapResponse.headers.get("content-security-policy"), /frame-ancestors 'self' https:\/\/seomuro-yeosu\.onrender\.com$/);
+    for (const origin of ["https://seomuro-yeosu.onrender.com","https://other.onrender.com"]) {
+      const ready = await fetch(baseUrl+"/ready",{headers:{origin}});
+      assert.equal(ready.headers.get("access-control-allow-origin"),origin.includes("seomuro-yeosu.") ? origin : null);
+    }
     assert.match(mapResponse.headers.get("content-security-policy"), /frame-ancestors 'self'/);
     assert.match(mapHtml, /섬 주변에서/);
     assert.match(mapHtml, /data-category="lodging"/);

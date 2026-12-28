@@ -1,0 +1,61 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여수 섬 날씨 지도</title>
+<style>
+body{margin:0;font:14px sans-serif}#map{position:absolute;inset:0}
+.pin{background:#062b36ed;color:white;border:1px solid white;border-radius:12px;padding:6px;min-width:66px;cursor:pointer}
+.pin[aria-pressed=true]{background:#f2ab43;color:#062b36}
+.pin strong,.pin small{display:block}
+</style>
+<div id="map">지도 연결 중…</div>
+<script src="./kakao-map-config.js"></script>
+<script type="module">
+import {publicConfig} from "./public-config.js";
+const frontend="https://seomuro-yeosu.onrender.com";
+const el=document.querySelector("#map");
+let map, current, pins=[], ready=false;
+function draw(){
+  if(!ready || !current?.points.length)return;
+  const maps=kakao.maps;
+  if(!map){
+    map=new maps.Map(el,{center:new maps.LatLng(34.46,127.58),level:10});
+    map.addControl(new maps.MapTypeControl(),maps.ControlPosition.TOPRIGHT);
+    map.addControl(new maps.ZoomControl(),maps.ControlPosition.RIGHT);
+    const fit=()=>{
+      if (!el.clientWidth) return;
+      map.relayout();
+      const bounds=new maps.LatLngBounds();
+      for(const p of current.points) bounds.extend(new maps.LatLng(p.location.lat,p.location.lon));
+      map.setBounds(bounds,70,70,70,70);
+    };
+    new ResizeObserver(fit).observe(el);
+    fit();
+  }
+  pins.forEach(p=>p.setMap(null));
+  pins=current.points.map(p=>{
+    const position=new maps.LatLng(p.location.lat,p.location.lon);
+    const selected=p.id===current.selected;
+    const button=document.createElement("button");
+    button.className="pin";
+    button.setAttribute("aria-pressed",String(selected));
+    button.setAttribute("aria-label",p.name+" 날씨 보기");
+    button.textContent=p.icon || "·";
+    const label=document.createElement("strong"),temp=document.createElement("small");
+    label.textContent=p.name;
+    temp.textContent=Number.isFinite(p.temp)?Math.round(p.temp)+"°":"--";
+    button.append(label,temp);
+    button.onclick=()=>{map.panTo(position);parent.postMessage({selectIsland:p.id},frontend)};
+    return new maps.CustomOverlay({map,position,content:button,yAnchor:1.12,zIndex:selected?5:3});
+  });
+}
+window.addEventListener("message",event=>{
+  if(event.source!==parent || event.origin!==frontend || !Array.isArray(event.data?.points))return;
+  current=event.data;
+  draw();
+});
+const script=document.createElement("script");
+script.src=publicConfig.map.sdkUrl+"?appkey="+encodeURIComponent(window.SEOMURO_MAP_CONFIG.KAKAO_JAVASCRIPT_KEY)+"&autoload=false";
+script.onload=()=>kakao.maps.load(()=>{ready=true;draw()});
+script.onerror=()=>{el.textContent="지도 연결 실패 · 섬 선택 메뉴를 이용해 주세요."};
+document.head.appendChild(script);
+</script></html>

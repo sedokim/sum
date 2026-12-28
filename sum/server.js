@@ -54,7 +54,7 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
     void ensureDailySnapshot("ferry").catch(() => console.warn("Ferry warmup failed"));
   }
   const handleRequest = async (req, res) => {
-    setSecurityHeaders(res, req.headers.origin, /^\/map\.html(?:\?|$)/.test(req.url || ""));
+    setSecurityHeaders(res, req.headers.origin, /^\/(?:weather-)?map\.html(?:\?|$)/.test(req.url || ""));
     const method = req.method || "GET";
 
     if (method !== "GET" && method !== "HEAD") {
@@ -147,6 +147,7 @@ export function createServer({ readSnapshot = createSnapshotReader(), refreshSna
       ["/", { file: "index.html", type: "text/html; charset=utf-8" }],
       ["/index.html", { file: "index.html", type: "text/html; charset=utf-8" }],
       ["/map.html", { file: "map.html", type: "text/html; charset=utf-8" }],
+      ["/weather-map.html", { file: "weather-map.html", type: "text/html; charset=utf-8" }],
       ["/service-info.html", { file: "service-info.html", type: "text/html; charset=utf-8" }],
       ["/public-config.js", { file: "public-config.js", type: "text/javascript; charset=utf-8" }],
       ["/date-utils.js", { file: "date-utils.js", type: "text/javascript; charset=utf-8" }],
@@ -233,17 +234,22 @@ function koreaDateKey(reference = new Date()) {
 }
 
 function setSecurityHeaders(res, origin, embeddedMap = false) {
+  const frontend = "https://seomuro-yeosu.onrender.com";
+  if (origin === frontend) {
+    res.setHeader("Access-Control-Allow-Origin", frontend);
+    res.setHeader("Vary", "Origin");
+  }
   if (/^http:\/\/(?:127\.0\.0\.1|localhost|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):\d+$/.test(origin || "")) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("X-Frame-Options", embeddedMap ? "SAMEORIGIN" : "DENY");
+  if (!embeddedMap) res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://dapi.kakao.com https://t1.daumcdn.net https://t1.kakaocdn.net; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://dapi.kakao.com https://*.daumcdn.net https://*.kakaocdn.net https://*.kakao.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " + (embeddedMap ? "'self'" : "'none'")
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://dapi.kakao.com https://t1.daumcdn.net https://t1.kakaocdn.net; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://dapi.kakao.com https://*.daumcdn.net https://*.kakaocdn.net https://*.kakao.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " + (embeddedMap ? "'self' "+frontend : "'none'")
   );
 }
 

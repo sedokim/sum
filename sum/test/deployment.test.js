@@ -33,6 +33,6 @@ test("map searches reject stale responses and weather requests have a timeout", 
   const index = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(map, /version !== placeSearchVersion/);
   assert.match(map, /https:\/\/map\.kakao\.com\//);
-  assert.match(index, /fetch\(candidate, \{ cache: "no-store", signal: AbortSignal\.timeout/);
+  assert.match(index, /fetch\(apiUrl\(candidate\), \{ cache: "no-store", signal: AbortSignal\.timeout/);
   assert.match(index, /els\.weatherMapError\.hidden = true/);
 });

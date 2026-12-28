@@ -153,7 +153,17 @@
       let payload = null;
       if (embedded) {
         try {
-          const items = window.parent.seomuroMapIslands?.();
+          const frontend = "https://seomuro-yeosu.onrender.com";
+          const items = window.parent === window.top && document.referrer.startsWith(frontend+"/")
+            ? await new Promise(resolve=>{
+                function finish(items) { clearTimeout(timer); window.removeEventListener("message",receive); resolve(items); }
+                function receive(event) {
+                  if (event.source===parent && event.origin===frontend && Array.isArray(event.data?.islands)) finish(event.data.islands);
+                }
+                const timer=setTimeout(()=>finish([]),1200);
+                window.addEventListener("message",receive);
+                parent.postMessage("request-islands",frontend);
+              }) : window.parent.seomuroMapIslands?.();
           if (items?.length) payload = { islands:items };
         } catch {}
       }

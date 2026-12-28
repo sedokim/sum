@@ -9,12 +9,14 @@
   <script>
     // Start the first requests before the UI modules arrive. Live Server uses a separate backend.
     const initialRequests = new Map();
-    const cachedShell = location.hostname === "sum-s6b3.onrender.com" && !!navigator.serviceWorker?.controller;
+    const apiOrigin = "";
+    const apiUrl = url => apiOrigin ? new URL(url,apiOrigin).href : url;
+    const cachedShell = !!apiOrigin || (location.hostname === "sum-s6b3.onrender.com" && !!navigator.serviceWorker?.controller);
     async function waitForServer() {
       const deadline = Date.now() + 105000;
       for (let delay = 500; Date.now() < deadline; delay = Math.min(5000, delay * 2)) {
         try {
-          const response = await fetch("./ready", {cache:"no-store",signal:AbortSignal.timeout(10000)});
+          const response = await fetch(apiUrl("./ready"), {cache:"no-store",signal:AbortSignal.timeout(10000)});
           if (response.ok && await response.text() === "ready") return;
           if (response.status === 404) return;
         } catch { if (!navigator.onLine) return; }
@@ -24,6 +26,7 @@
     // Start API requests immediately. Only retry platform loading pages, never provider quota errors.
     let waking;
     async function firstRequest(url, options) {
+      url = apiUrl(url);
       const response = await fetch(url,options).catch(()=>null);
       if (!cachedShell || !navigator.onLine || response?.headers.get("content-type")?.includes("application/json")) return response;
       waking ??= waitForServer();
@@ -1136,7 +1139,7 @@
       for (const endpoint of endpointCandidates(publicConfig.endpoints.islands)) {
         try {
           const url = endpoint + (basic ? "?view=guide" : "?focus=" + encodeURIComponent(focus));
-          const response = await (takeInitialRequest(url) || fetch(url, { cache: "no-store", signal: AbortSignal.timeout(55_000) }));
+          const response = await (takeInitialRequest(url) || fetch(apiUrl(url), { cache: "no-store", signal: AbortSignal.timeout(55_000) }));
           if (response.ok) return await response.json();
           if (response.status === 429) { rateLimited = true; break; }
         } catch {}
@@ -1157,7 +1160,7 @@
       let lastError;
       for (const candidate of endpointCandidates(endpoint)) {
         try {
-          const response = await (takeInitialRequest(candidate) || fetch(candidate, { cache: "no-store", signal: AbortSignal.timeout(190_000) }));
+          const response = await (takeInitialRequest(candidate) || fetch(apiUrl(candidate), { cache: "no-store", signal: AbortSignal.timeout(190_000) }));
           if (response.ok) return await response.json();
           lastError = new Error(`HTTP ${response.status}`);
         } catch (error) { lastError = error; }
@@ -1461,7 +1464,28 @@
       return `${formatWeatherUpdated(data.generatedAt)} ${status} · 한국시간`;
     }
 
+    let weatherFrame;
+    if (apiOrigin) window.addEventListener("message", event => {
+      if (event.origin !== apiOrigin) return;
+      if (event.source === weatherFrame?.contentWindow && event.data?.selectIsland && ISLANDS.some(i=>i.id===event.data.selectIsland)) {
+        state.selectedId = event.data.selectIsland;
+        renderDetail();
+      }
+      if (event.data === "request-islands" && [els.mapFrame,byId("menuMapFrame")].some(f=>f?.contentWindow===event.source)) {
+        event.source.postMessage({islands:window.seomuroMapIslands()},apiOrigin);
+      }
+    });
     function loadActualWeatherMap() {
+      if (apiOrigin) {
+        if (weatherFrame) return renderActualWeatherMarkers();
+        weatherFrame = document.createElement("iframe");
+        weatherFrame.title = "여수 섬 날씨 지도";
+        weatherFrame.style.cssText = "width:100%;height:100%;border:0";
+        weatherFrame.onload = renderActualWeatherMarkers;
+        weatherFrame.src = apiOrigin+"/weather-map.html";
+        els.weatherRealMap.replaceChildren(weatherFrame);
+        return;
+      }
       if (state.weatherMap) { renderActualWeatherMarkers(); return; }
       if (location.protocol === "file:") return showWeatherMapError("프로젝트의 Node 서버로 실행해 주세요.");
       const key = window.SEOMURO_MAP_CONFIG?.KAKAO_JAVASCRIPT_KEY?.trim();
@@ -1504,6 +1528,15 @@
     }
 
     function renderActualWeatherMarkers() {
+      if (weatherFrame) {
+        const points = ISLANDS.map(({id,name,location})=>{
+          const date = selectedDateKey();
+          const hour = weatherPointForDate(state.weatherData?.islands?.[id]?.hourly?.filter(p=>p.date===date) || [],date);
+          return {id,name,location,icon:hour?.icon,temp:hour?.temperature};
+        });
+        weatherFrame.contentWindow?.postMessage({points,selected:state.selectedId},apiOrigin);
+        return;
+      }
       if (!state.weatherMap || !window.kakao?.maps) return;
       state.weatherMapOverlays.forEach((overlay) => overlay.setMap(null));
       state.weatherMapOverlays = ISLANDS.flatMap((item) => {
@@ -2008,7 +2041,7 @@
       if (updateHistory && location.hash !== "#" + viewHashes[view]) history.pushState(null, "", "#" + viewHashes[view]);
       if (view === "map" && selectedIsland()) {
         const frame = document.getElementById("menuMapFrame");
-        const target = publicConfig.endpoints.mapPage + (state.selectedId ? "?island=" + encodeURIComponent(state.selectedId) : "");
+        const target = apiUrl(publicConfig.endpoints.mapPage) + (state.selectedId ? "?island=" + encodeURIComponent(state.selectedId) : "");
         if (frame.getAttribute("src") !== target) frame.src = target;
       }
       if (view === "weather" && state.weatherMap) requestAnimationFrame(() => {
@@ -2067,7 +2100,7 @@
       const island = selectedIsland();
       if (!island) return;
       els.mapDialogTitle.textContent = `${island.name} 주변 지도`;
-      els.mapFrame.src = `${publicConfig.endpoints.mapPage}?island=${encodeURIComponent(island.id)}`;
+      els.mapFrame.src = `${apiUrl(publicConfig.endpoints.mapPage)}?island=${encodeURIComponent(island.id)}`;
       if (typeof els.mapDialog.showModal === "function") els.mapDialog.showModal();
       else els.mapDialog.setAttribute("open", "");
     }
@@ -2279,13 +2312,13 @@
     refreshSnapshotData(true);
     if (location.hostname === "sum-s6b3.onrender.com" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/shell-worker.js",{updateViaCache:"none"}).catch(()=>{});
-      if (cachedShell) {
+    }
+    if (cachedShell) {
         const timer = setTimeout(()=>{
           if (!state.weatherData && !state.ferryData && !ISLANDS.length)
             byId("tourConnection").textContent = "서버 연결 중입니다. 절전 해제에는 약 1분이 걸릴 수 있습니다.";
         },3000);
         state.snapshotRefreshPromise?.finally(()=>clearTimeout(timer));
-      }
     }
     setInterval(() => { if (!document.hidden) checkKoreaDateRollover(); }, 60 * 1000);
     window.addEventListener("online", () => {
