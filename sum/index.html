@@ -1154,6 +1154,10 @@
       const version = ++catalogueVersion;
       const connection = document.getElementById("tourConnection");
       const retry = document.getElementById("retryTour");
+      if (!ISLANDS.length) {
+        byId("homeIslands").textContent="섬 목록을 불러오는 중입니다.";
+        byId("homeCount").textContent="방문 기록 확인 중";
+      }
       connection.textContent = "섬 관광정보를 불러오는 중입니다.";
       retry.hidden = true;
       try {
@@ -1195,6 +1199,8 @@
         console.error("Island catalogue rendering failed", error);
         state.tourData = { error: true, islands: {} };
         ISLANDS = [];
+        byId("homeIslands").textContent="섬 목록을 불러오지 못했습니다. 아래에서 다시 시도해 주세요.";
+        byId("homeCount").textContent="섬 목록을 받은 뒤 표시됩니다.";
         document.getElementById("detail").hidden = true;
         connection.textContent = "관광공사 실시간 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요. Live Server에서는 Node 서버도 실행해야 합니다.";
         if (error.message === "tour_api_rate_limited") connection.textContent = "관광공사 API 호출 한도에 도달했습니다. 잠시 후 다시 시도하고, 계속되면 공공데이터포털의 활용신청·호출 한도를 확인해 주세요.";
@@ -2158,8 +2164,9 @@
       byId("islandSearch").value = query;
       renderCards();
     };
+    let restoringNavigation=false;
     function syncGuideAddress() {
-      if (document.body.dataset.view === "home" && !location.hash) return;
+      if (restoringNavigation || (document.body.dataset.view === "home" && !location.hash)) return;
       if (!state.selectedId || location.protocol === "file:") return;
       const url = new URL(location.href);
       url.searchParams.set("island", state.selectedId);
@@ -2173,17 +2180,18 @@
       if (!ISLANDS.length) renderStationPicker(koreaDateKey());
       if (updateHistory) els.toast.classList.remove("show");
       if (view === "planner") applyAutomaticFerryTimes();
-      if (view === "detail" && selectedIsland()) renderDetail();
       document.getElementById("screenTitle").textContent = viewNames[view];
       document.querySelectorAll(".quick-nav [data-view-link]").forEach((button) => {
         if (button.dataset.viewLink === view || (view === "detail" && button.dataset.viewLink === "tags")) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       });
       if (updateHistory && location.hash !== "#" + viewHashes[view]) history.pushState(null, "", "#" + viewHashes[view]);
+      if (view === "detail" && selectedIsland()) renderDetail();
+      if (updateHistory && selectedIsland()) syncGuideAddress();
       if (view === "map" && selectedIsland()) {
         const frame = document.getElementById("menuMapFrame");
         const target = apiUrl(publicConfig.endpoints.mapPage) + (state.selectedId ? "?island=" + encodeURIComponent(state.selectedId) : "");
-        if (frame.getAttribute("src") !== target) frame.src = target;
+        if (frame.getAttribute("src") !== target) replaceFacilityFrame(frame,target);
       }
       if (view === "weather" && !state.weatherMap && !weatherFrame) loadActualWeatherMap();
       if (view === "weather" && state.weatherMap) requestAnimationFrame(() => {
@@ -2204,13 +2212,22 @@
       const fromHash = () => {
         const params = new URLSearchParams(location.search);
         const islandId = canonicalIslandId(params.get("island")), day = params.get("day");
-        if (ISLANDS.length && (islandId !== state.selectedId || day !== state.travelDate)) {
-          if (ISLANDS.some(item => item.id === islandId)) state.selectedId = islandId;
-          selectTravelDate(state.availableTravelDates.includes(day) ? day : koreaInputDate(), false);
-        }
-        showView(Object.keys(viewHashes).find(key => viewHashes[key] === location.hash.slice(1)) || (!location.hash && islandId ? "guide" : "home"), false, false);
+        const view=Object.keys(viewHashes).find(key => viewHashes[key] === location.hash.slice(1)) || (!location.hash && islandId ? "guide" : "home");
+        // Rendering the previous screen must not write its selection into the restored URL.
+        restoringNavigation=true;
+        try {
+          if (ISLANDS.length && islandId && (islandId !== state.selectedId || day !== state.travelDate)) {
+            if (ISLANDS.some(item => item.id === islandId)) state.selectedId = islandId;
+            selectTravelDate(state.availableTravelDates.includes(day) ? day : koreaInputDate(), false);
+          }
+          showView(view,false,false);
+        } finally { restoringNavigation=false; }
       };
-      window.addEventListener("hashchange", fromHash);
+      // Changing the island query as well as the hash can fire only popstate.
+      window.addEventListener("popstate", fromHash);
+      window.addEventListener("hashchange", () => {
+        if (location.hash !== "#"+viewHashes[document.body.dataset.view]) fromHash();
+      });
       document.getElementById("screenIsland").addEventListener("change", (event) => {
         byId("shareFallback").hidden = true;
         state.selectedId = event.target.value;
@@ -2227,18 +2244,30 @@
 
     // Same-origin map frames can use this page's live list without an extra API call or disk storage.
     window.seomuroMapIslands = () => ISLANDS.map(({id,name,location,note}) => ({id,name,location,note}));
+    // Reusing an iframe's src adds child history entries that can undo just the map.
+    function replaceFacilityFrame(frame,src) {
+      if (!frame.hasAttribute("src") && src) {
+        frame.src=src;
+        return frame;
+      }
+      const next=frame.cloneNode(false);
+      if (src) next.src=src;
+      else next.removeAttribute("src");
+      frame.replaceWith(next);
+      return next;
+    }
     function openMap() {
       const island = selectedIsland();
       if (!island) return;
       els.mapDialogTitle.textContent = `${island.name} 주변 시설`;
-      els.mapFrame.src = `${apiUrl(publicConfig.endpoints.mapPage)}?island=${encodeURIComponent(island.id)}`;
+      els.mapFrame = replaceFacilityFrame(els.mapFrame, `${apiUrl(publicConfig.endpoints.mapPage)}?island=${encodeURIComponent(island.id)}`);
       if (typeof els.mapDialog.showModal === "function") els.mapDialog.showModal();
       else els.mapDialog.setAttribute("open", "");
     }
 
     function closeMap() {
       if (els.mapDialog.open) els.mapDialog.close();
-      els.mapFrame.src = "about:blank";
+      els.mapFrame = replaceFacilityFrame(els.mapFrame);
     }
 
     function renderStayForecast(plan) {

@@ -198,7 +198,12 @@ test("browser runtime dependencies and the nearby map are public", { concurrency
     assert.match(mapResponse.headers.get("content-security-policy"), /frame-ancestors 'self'/);
     assert.match(mapHtml, /섬 주변에서/);
     assert.match(mapHtml, /new kakao\.maps\.Map\(/);
-    assert.match(mapHtml, /openKakaoPlace\(place,marker\)/);
+    assert.match(mapHtml, /id="facilityInfo"/);
+    assert.match(mapHtml, /id="pinLayer"/);
+    assert.doesNotMatch(mapHtml, /\.pin::before|--lineSize/);
+    const layout = await fetch(`${baseUrl}/facility-layout.js`);
+    assert.equal(layout.status, 200);
+    assert.match(layout.headers.get("content-type"), /javascript/);
     assert.match(mapHtml, /data-category="all" aria-pressed="true"/);
     assert.match(mapHtml, /data-category="food" aria-pressed="false"/);
     assert.match(mapHtml, /data-category="lodging"/);
