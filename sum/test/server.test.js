@@ -126,8 +126,9 @@ test("application shell includes the proposal features and security headers", { 
     assert.match(html, /snapshotsMatchToday/);
     assert.match(html, /hasNoDerivativesLicense/);
     assert.match(await (await fetch(`${baseUrl}/service-info.html`)).text(), /제1·제3유형만 표시/);
-    assert.match(html, /id="menuToggle"/);
-    assert.match(html, /id="featureMenu"/);
+    assert.doesNotMatch(html, /menuToggle|featureMenu/);
+    assert.match(html, /<body data-view="home">/);
+    assert.match(html, /data-view-link="weather">여행 날씨/);
     assert.match(html, /data-view="weather"/);
     assert.match(html, /id="menuMapFrame"/);
     assert.doesNotMatch(html, /<section class="hero"/);

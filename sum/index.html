@@ -417,14 +417,6 @@
     .site-header { position: sticky; top: 0; z-index: 30; }
     .nav { position: relative; justify-content: flex-start; min-height: 68px; flex-wrap: nowrap; }
     .nav-note { margin-left: auto; }
-    .menu-toggle { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; border: 1px solid #46606c; border-radius: 11px; padding: 9px 14px; color: #fff; background: #18313d; font-size: .78rem; font-weight: 800; }
-    .menu-toggle[aria-expanded="true"] { background: var(--sea); border-color: var(--sea); }
-    .feature-menu { position: absolute; top: calc(100% + 8px); left: 0; width: min(300px, calc(100vw - 32px)); padding: 12px; background: var(--cream); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 55px #0a1b2638; z-index: 40; }
-    .menu-caption { display: block; color: var(--muted); font-size: .73rem; padding: 8px 12px 12px; }
-    .feature-menu button { display: flex; gap: 16px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 11px; background: transparent; padding: 13px; color: var(--ink); font-size: 1.15rem; }
-    .feature-menu button span { font-size: .95rem; font-weight: 800; }
-    .feature-menu small { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
-    .feature-menu button:hover, .feature-menu button[aria-current="page"] { background: #e3eeea; color: var(--sea-dark); }
     .screen-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 26px 0 12px; }
     .screen-heading h1 { color: var(--ink); font-size: clamp(1.8rem,4vw,2.6rem); letter-spacing: -.05em; margin: 3px 0; }
     .screen-island { display: grid; gap: 5px; color: var(--muted); font-size: .75rem; }
@@ -476,8 +468,6 @@
     .nav { min-height:66px; }
     .nav .brand,.nav .nav-note { color:var(--sea-dark); }
     .nav .brand { font-size:24px; letter-spacing:-2px; }
-    .nav .menu-toggle { background:none; color:var(--ink); border:1px solid #bcc7cf; border-radius:4px; }
-    .nav .menu-toggle[aria-expanded=true] { color:white; background:var(--sea); }
     .section-kicker,.weather-map-head p { display:none }
     .screen-heading { margin:20px 0 14px; align-items:center; }
     .screen-heading h1 { font-size:clamp(22px,3vw,34px); letter-spacing:-.06em; }
@@ -485,7 +475,7 @@
     .screen-island select { border-radius:3px; border-color:#9aaebf; }
     #tourConnection { font-size:12px; margin:8px 0 14px; }
     #guide { display:none; }
-    body[data-view=weather] #guide { display:block; }
+    body[data-view=home] #guide { display:block; }
     .routebar { display:flex; gap:12px; justify-content:space-between; align-items:center; padding:0 0 15px; }
     #pickDates { background:none; padding:0; gap:5px; }
     #pickDates button,.routebar button { border-radius:3px; border:1px solid #bcc8d2; background:transparent; color:var(--ink); padding:0 16px; min-height:44px; font-weight:700; }
@@ -512,7 +502,6 @@
     .weather-map-section,.planner,.detail,.detail-copy { background:#112f50; }
     .weather-panel,.island-weather-map,.weather-metric,.calculator,.trip-calendar,.time-picker-card,.mobile-disclosure,.ferry-trip,.detail-facts>*,.photo,.filter,.action,.light-button,.weather-detail-button,.stamp,.island-card .card-button { border-radius:4px; box-shadow:none; }
     .utility-card,.toolbar,.island-card { border:1px solid var(--line); }
-    .feature-menu { border-radius:6px; }
     #shareFallback { width:100%; padding:10px; margin-bottom:10px; }
     @media(max-width:800px) {
       .spread { grid-template-columns:1fr; }
@@ -532,13 +521,7 @@
     :root { --sand:#f6f8fa; --ink:#142e40; --sea:#006e70; --sea-dark:#005c5f; --line:#dce5e8; --muted:#516776; }
     body { letter-spacing:-.025em; }
     .site-header { background:white; border-color:var(--line); }
-    .nav .menu-toggle { min-height:44px; border:none; padding:0 6px; font-size:0; }
-    .nav .menu-toggle span { font-size:22px; }
     .nav .brand { gap:5px; font-size:23px; }
-    .quick-nav { display:none; }
-    .quick-nav button { display:flex; align-items:center; justify-content:center; gap:6px; border:0; border-bottom:3px solid transparent; background:none; color:var(--muted); padding:3px 4px 0; min-height:66px; font-size:15px; font-weight:700; }
-    .quick-nav svg { width:18px; height:18px; }
-    .quick-nav [aria-current],.quick-nav button:hover { border-color:var(--sea); color:var(--sea); }
     .screen-heading { margin:22px 0 16px; }
     .screen-heading h1 { font-size:28px; }
     .screen-island select { background:white; border:1px solid #cddadd; border-radius:10px; cursor:pointer; }
@@ -567,12 +550,7 @@
     .action,.light-button,.filter,.weather-detail-button,.island-weather-map,.calculator,.weather-panel { border-radius:10px; }
     [id] { scroll-margin-top:80px; }
     @media(max-width:850px) {
-      body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
       .nav { min-height:54px; padding:4px 0; gap:10px; }
-      .quick-nav { display:flex; position:fixed; bottom:0; left:0; right:0; background:white; padding:0 4px env(safe-area-inset-bottom); gap:0; border-top:1px solid var(--line); box-shadow:0 -3px 16px #1328320a; }
-      .quick-nav button { min-height:62px; flex:1; font-size:12px; flex-direction:column; gap:3px; padding:0; border:0; border-top:3px solid transparent; }
-      .quick-nav svg { width:20px; height:20px; }
-      .quick-nav button[aria-current] { border-top-color:var(--sea); }
       #toast { bottom:86px; }
       .screen-heading { margin:7px 0 10px; }
       .screen-heading h1 { font-size:21px; }
@@ -591,11 +569,10 @@
     }
     @media(max-width:360px) { #pickDates button { padding:0 8px; } }
     .nav .brand { gap:9px; color:var(--ink); }
-    .nav .menu-toggle { min-width:44px; }
     .screen-heading { display:grid; grid-template-columns:1fr auto; gap:14px; }
     .screen-heading .routebar { display:none; }
-    body[data-view=weather] .screen-heading { grid-template-columns:1fr auto auto; margin:22px 0 18px; }
-    body[data-view=weather] .routebar { display:flex; padding:0; gap:22px; }
+    body:is([data-view=weather],[data-view=home]) .screen-heading { grid-template-columns:1fr auto auto; margin:22px 0 18px; }
+    body:is([data-view=weather],[data-view=home]) .routebar { display:flex; padding:0; gap:22px; }
     .screen-island select { border-color:#a8bfc3; min-width:164px; font-weight:700; }
     .ticket { padding:24px 32px; }
     .ticket-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 16px; }
@@ -608,7 +585,7 @@
     .coast { min-height:350px; }
     #tourConnection { color:var(--muted); font-size:12px; margin:10px 0; }
     @media(max-width:950px) {
-      body[data-view=weather] .screen-heading { grid-template-columns:1fr auto; gap:10px; margin:8px 0 12px; }
+      body:is([data-view=weather],[data-view=home]) .screen-heading { grid-template-columns:1fr auto; gap:10px; margin:8px 0 12px; }
       .screen-heading .routebar { grid-column:1/-1; }
       .screen-island select { min-width:118px; }
     }
@@ -622,7 +599,7 @@
       .ticket button,.ticket a { min-height:46px; padding:10px 0; grid-template-columns:80px minmax(0,1fr) 10px; }
       .ticket b { font-size:13px; gap:5px; }
       .ticket b svg { width:15px; height:15px; }
-      body[data-view=weather] .routebar { gap:4px; }
+      body:is([data-view=weather],[data-view=home]) .routebar { gap:4px; }
       #pickDates button { min-height:44px; }
     }
     .trip-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; }
@@ -675,7 +652,7 @@
       #season .utility-actions button { flex:1 1 140px; min-height:44px; }
     }
     body[data-view=detail] .routebar,body[data-view=tags] .routebar { display:flex; grid-column:1/-1; padding:0; }
-    body:not([data-view=weather]) #shareGuide { display:none; }
+    body:not([data-view=home]) #shareGuide { display:none; }
     #planner .calculator { padding:0; background:transparent; border:none; }
     #planner .planner-head { align-items:center; margin-bottom:10px; }
     #planner .planner-head p { color:#c2d9e2; }
@@ -722,28 +699,44 @@
     #planner .trip-tools { grid-template-columns:minmax(0,1fr) auto; }
     #ferryDetailStamp { color:#c2dde5; }
     .ferry-feed .official-data-empty a { display:inline-block; padding:10px 0; color:#9eede9; }
+    .site-header .nav { justify-content:space-between; gap:20px; padding:0; }
+    .nav .brand { flex:none; }
+    .quick-nav button:first-child { min-width:30px; }
+    @media(max-width:950px) {
+      .screen-island select { width:136px; padding-inline:8px; }
+      .toast.show { bottom:14px; }
+    }
+    .quick-nav { display:flex; align-self:stretch; gap:clamp(14px,3vw,44px); }
+    .quick-nav button { white-space:nowrap; border:none; background:transparent; color:#425663; padding:0 3px; font-weight:700; font-size:15px; min-height:44px; }
+    .quick-nav button:hover,.quick-nav [aria-current] { color:var(--sea); box-shadow:inset 0 -3px var(--sea); }
+    .home-links { display:grid; grid-template-columns:repeat(3,1fr); margin-top:22px; padding:12px 0; border-block:1px solid var(--line); }
+    .home-links button { background:none; color:var(--ink); border:0; display:flex; align-items:center; justify-content:center; gap:14px; padding:12px 4px; text-align:left; font-weight:800; }
+    .home-links button+button { border-left:1px solid var(--line); }
+    .home-links button:hover { color:var(--sea); background:#edf6f5; }
+    .home-links svg { color:var(--sea); }
+    .home-links small { display:block; color:var(--muted); font-weight:500; margin-top:4px; }
+    @media(max-width:800px){
+      .site-header .nav { flex-direction:column; align-items:flex-start; gap:0; padding-top:8px; }
+      .quick-nav { justify-content:space-between; gap:0; overflow-x:auto; }
+      .quick-nav button { padding:0 1px; letter-spacing:-.05em; font-size:clamp(11px,3.45vw,15px); }
+      .home-links { margin-top:14px; padding:6px 0; }
+      .home-links button { flex-direction:column; gap:5px; font-size:13px; }
+      .home-links small { display:none; }
+    }
     .ferry-feed .ferry-details summary { min-height:44px; color:#d2e9ea; font-size:13px; }
   </style>
 </head>
-<body data-view="weather">
+<body data-view="home">
   <header class="site-header">
     <div class="shell nav">
-      <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="featureMenu"><span aria-hidden="true">☰</span> MENU</button>
-      <a class="brand" href="#islandWeather" data-view-link="weather" aria-label="섬으로 처음으로"><span class="brand-mark" aria-hidden="true"><i data-lucide="waves"></i></span>섬으로</a>
-      <nav class="feature-menu" id="featureMenu" aria-label="기능 메뉴" hidden>
-        <span class="menu-caption">무엇을 해볼까요?</span>
-        <button type="button" data-view-link="weather">01 <span>여행 안내<small>섬 날씨 · 교통 · 볼거리</small></span></button>
-        <button type="button" data-view-link="planner">02 <span>여행 계산<small>날짜와 체류시간</small></span></button>
-        <button type="button" data-view-link="tags">03 <span>섬 찾기<small>테마와 교통편으로 비교</small></span></button>
-        <button type="button" data-view-link="season">04 <span>시즌·스탬프<small>추천 계절과 여행 기록</small></span></button>
-        <button type="button" data-view-link="map" id="openMapNav">05 <span>주변 지도<small>숙박·편의시설 검색</small></span></button>
-      </nav>
-      <nav class="quick-nav" aria-label="바로가기">
-        <button data-view-link="weather"><i data-lucide="compass"></i>여행 안내</button>
-        <button data-view-link="tags"><i data-lucide="search"></i>섬 찾기</button>
-        <button data-view-link="planner"><i data-lucide="clock"></i>시간 계산</button>
-        <button data-view-link="map"><i data-lucide="map"></i>주변 지도</button>
-        <button data-view-link="season"><i data-lucide="stamp"></i>여행 기록</button>
+      <a class="brand" href="#home" data-view-link="home" aria-label="섬으로 홈"><span class="brand-mark" aria-hidden="true"><i data-lucide="waves"></i></span>섬으로</a>
+      <nav class="quick-nav" aria-label="주 메뉴">
+        <button data-view-link="home">홈</button>
+        <button data-view-link="weather">여행 날씨</button>
+        <button data-view-link="tags">섬 찾기</button>
+        <button data-view-link="planner">여행 계산</button>
+        <button data-view-link="map" id="openMapNav">주변 지도</button>
+        <button data-view-link="season">여행 기록</button>
       </nav>
     </div>
   </header>
@@ -768,7 +761,7 @@
           <div class="ticket-heading"><h2 id="guideName">여수의 섬</h2>
             <div class="folio"><span id="guideDay"></span><span id="islandPosition"></span></div>
           </div>
-          <a href="#islandWeatherMap" id="jumpWeather"><b><i data-lucide="cloud-sun"></i>날씨</b><span><span id="guideWeather">예보 확인 중</span><small class="update-time" id="weatherStamp"></small></span></a>
+          <a href="#islandWeather" id="jumpWeather"><b><i data-lucide="cloud-sun"></i>날씨</b><span><span id="guideWeather">예보 확인 중</span><small class="update-time" id="weatherStamp"></small></span></a>
           <button type="button" id="jumpFerry"><b><i data-lucide="ship"></i>교통</b><span><span id="guideFerry">운항정보 확인 중</span><small class="update-time" id="ferryStamp"></small></span></button>
           <button type="button" id="jumpTour"><b><i data-lucide="camera"></i>인근 명소</b><span id="guideTour">관광정보 확인 중</span></button>
           <button type="button" data-view-link="map"><b><i data-lucide="map-pin"></i>주변 시설</b><span>음식점 · 숙박 · 약국 등</span></button>
@@ -776,6 +769,11 @@
         </div>
       </div>
       <button type="button" id="alternative" hidden></button>
+      <nav class="home-links" aria-label="여행 바로가기">
+        <button data-view-link="tags"><i data-lucide="search"></i><span>섬 찾기<small>교통편과 걷기 난이도로 비교</small></span></button>
+        <button data-view-link="weather"><i data-lucide="cloud-sun"></i><span>여행 날씨<small>시간별 예보와 섬별 날씨 지도</small></span></button>
+        <button data-view-link="season"><i data-lucide="stamp"></i><span>여행 기록<small>제철 여행지와 내 스탬프</small></span></button>
+      </nav>
     </section>
     <p id="tourConnection" role="status" aria-live="polite">섬 관광정보를 불러오는 중입니다.</p>
     <section class="weather-map-section" id="islandWeather" aria-labelledby="weatherMapTitle">
@@ -1238,7 +1236,7 @@
       const ids = weather?.forecastDate === today
         ? [...stationLabels.keys()].filter(id => weather.islands?.[id]?.hourly?.length) : [];
       const id = state.selectedId || "geumodo";
-      if (!ids.includes(id) || document.body.dataset.view !== "weather") {
+      if (!ids.includes(id) || !["home","weather"].includes(document.body.dataset.view)) {
         if (!ids.includes(id) && picker.options[0]?.hasAttribute("value")) {
           picker.replaceChildren(new Option("섬 조회 중", ""));
           byId("islandPosition").textContent = "";
@@ -1338,7 +1336,7 @@
     }
     byId("jumpWeather").onclick = event => {
       event.preventDefault();
-      window.scrollTo({top:byId("islandWeather").getBoundingClientRect().top + window.scrollY - 80,behavior:"instant"});
+      showView("weather");
     };
     byId("pickDates").onclick = event => {
       if (event.target.dataset.day) selectTravelDate(event.target.dataset.day);
@@ -1476,6 +1474,7 @@
       }
     });
     function loadActualWeatherMap() {
+      if (document.body.dataset.view !== "weather" || !ISLANDS.length) return;
       if (apiOrigin) {
         if (weatherFrame) return renderActualWeatherMarkers();
         weatherFrame = document.createElement("iframe");
@@ -2011,8 +2010,8 @@
     byId("planToFerry").onclick = () => byId("jumpFerry").click();
 
 
-    const viewNames = { weather: "여수 섬 여행", planner: "여행 계산", tags: "섬 찾기", season: "시즌·스탬프", map: "주변 지도", detail: "섬 상세" };
-    const viewHashes = { weather: "islandWeather", planner: "planner", tags: "browse-title", season: "season", map: "map", detail: "detail" };
+    const viewNames = { home: "여수 섬 여행", weather: "여행 날씨", planner: "여행 계산", tags: "섬 찾기", season: "시즌·스탬프", map: "주변 지도", detail: "섬 상세" };
+    const viewHashes = { home: "home", weather: "islandWeather", planner: "planner", tags: "browse-title", season: "season", map: "map", detail: "detail" };
     function syncGuideAddress() {
       if (!state.selectedId || location.protocol === "file:") return;
       const url = new URL(location.href);
@@ -2020,30 +2019,25 @@
       url.searchParams.set("day", state.travelDate);
       if (url.href !== location.href) history.replaceState(null, "", url);
     }
-    function closeFeatureMenu(restoreFocus = false) {
-      document.getElementById("featureMenu").hidden = true;
-      document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
-      if (restoreFocus) document.getElementById("menuToggle").focus();
-    }
     function showView(view, updateHistory = true, focus = true) {
-      if (!viewNames[view]) view = "weather";
+      if (!viewNames[view]) view = "home";
       document.body.dataset.view = view;
       if (!ISLANDS.length) renderStationPicker(koreaDateKey());
       if (updateHistory) els.toast.classList.remove("show");
       if (view === "planner") applyAutomaticFerryTimes();
       if (view === "detail" && selectedIsland()) renderDetail();
       document.getElementById("screenTitle").textContent = viewNames[view];
-      document.querySelectorAll(".feature-menu [data-view-link], .quick-nav [data-view-link]").forEach((button) => {
+      document.querySelectorAll(".quick-nav [data-view-link]").forEach((button) => {
         if (button.dataset.viewLink === view || (view === "detail" && button.dataset.viewLink === "tags")) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       });
-      closeFeatureMenu();
       if (updateHistory && location.hash !== "#" + viewHashes[view]) history.pushState(null, "", "#" + viewHashes[view]);
       if (view === "map" && selectedIsland()) {
         const frame = document.getElementById("menuMapFrame");
         const target = apiUrl(publicConfig.endpoints.mapPage) + (state.selectedId ? "?island=" + encodeURIComponent(state.selectedId) : "");
         if (frame.getAttribute("src") !== target) frame.src = target;
       }
+      if (view === "weather" && !state.weatherMap && !weatherFrame) loadActualWeatherMap();
       if (view === "weather" && state.weatherMap) requestAnimationFrame(() => {
         state.weatherMap.relayout();
         if (ISLANDS.length) {
@@ -2058,18 +2052,7 @@
     }
     function initScreenNavigation() {
       if (shared.has("day") && !state.availableTravelDates.includes(shared.get("day"))) showToast("공유 날짜가 예보 범위를 벗어나 오늘 기준으로 표시합니다.");
-      const toggle = document.getElementById("menuToggle");
-      const menu = document.getElementById("featureMenu");
-      toggle.addEventListener("click", () => {
-        const open = menu.hidden;
-        menu.hidden = !open;
-        toggle.setAttribute("aria-expanded", String(open));
-        if (open) menu.querySelector('[aria-current="page"]')?.focus();
-      });
       document.querySelectorAll("[data-view-link]").forEach((button) => button.addEventListener("click", (event) => { event.preventDefault(); showView(button.dataset.viewLink); }));
-      document.addEventListener("click", (event) => { if (!menu.contains(event.target) && !toggle.contains(event.target)) closeFeatureMenu(); });
-      document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !menu.hidden) closeFeatureMenu(true); });
-      menu.addEventListener("focusout", () => setTimeout(() => { if (!menu.contains(document.activeElement) && document.activeElement !== toggle) closeFeatureMenu(); }, 0));
       const fromHash = () => {
         const params = new URLSearchParams(location.search);
         const islandId = canonicalIslandId(params.get("island")), day = params.get("day");
@@ -2077,7 +2060,7 @@
           if (ISLANDS.some(item => item.id === islandId)) state.selectedId = islandId;
           selectTravelDate(state.availableTravelDates.includes(day) ? day : koreaInputDate(), false);
         }
-        showView(Object.keys(viewHashes).find(key => viewHashes[key] === location.hash.slice(1)) || "weather", false, false);
+        showView(Object.keys(viewHashes).find(key => viewHashes[key] === location.hash.slice(1)) || "home", false, false);
       };
       window.addEventListener("hashchange", fromHash);
       document.getElementById("screenIsland").addEventListener("change", (event) => {
